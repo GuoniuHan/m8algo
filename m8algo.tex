@@ -1,0 +1,2185 @@
+% m8algo.tex (was mahleralgo.tex) --- paper assembled from the author's notes m1badziahin.dex, m2badziahin_add.dex
+% (h5mahler/refs/).  Repository: https://github.com/GuoniuHan/m8algo (folder smallpapers/M8_algo/github/).
+% Unproved or unchecked statements are flagged in red, following the project conventions.
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage{amsmath,amsthm,amsfonts,amssymb,latexsym,mathrsfs,color}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\hypersetup{pdftitle={Explicit algorithms for the Jacobi continued fraction of a Mahler transform},pdfauthor={Guo-Niu Han}}
+
+\newtheorem{Theorem}{Theorem}%[section]
+\newtheorem{Corollary}[Theorem]{Corollary}
+\newtheorem{Proposition}[Theorem]{Proposition}
+\newtheorem{Lemma}[Theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{Algorithm}[Theorem]{Algorithm}
+\newtheorem{Definition}[Theorem]{Definition}
+\newtheorem{Example}[Theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{Remark}[Theorem]{Remark}
+
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\KK}{\mathbb{K}}
+\newcommand{\redtext}[1]{{\color{red}#1}}
+
+% Pringsheim-style continued fraction bar
+\def\cFrac#1#2{%
+  \begin{array}{@{}c@{}}\multicolumn{1}{c|}{#1}\\%
+  \hline\multicolumn{1}{|c}{#2}\end{array}\;}
+
+\title[Jacobi continued fractions and Mahler transforms]{Explicit algorithms for
+the Jacobi continued fraction of a Mahler transform}
+\date{December 29, 2026}
+\author[G.-N.~Han]{Guo-Niu Han}
+\address{I.R.M.A., UMR 7501, Universit\'e de Strasbourg et CNRS,\newline
+7 rue Ren\'e Descartes, F-67084 Strasbourg, France}
+\email{guoniu.han@unistra.fr}
+\thanks{Draft, December 2026. The proofs have not yet been fully checked by the author; this will be done before journal
+submission.}
+\subjclass[2020]{Primary 11A55, 30B70; Secondary 05A15, 11B85, 11J70, 41A21}
+\keywords{continued fractions, Jacobi continued fractions, Hankel determinants,
+Mahler functions, Mahler transform, Pad\'e approximants, continuants}
+
+\begin{document}
+
+\begin{abstract}
+Let $P(x)$ be a polynomial of degree less than $d$ with constant term $1$.
+Badziahin [Acta Arith.\ 188 (2019), 53--81] found, for every $d$, relations
+between the partial quotients of the continued fraction of the Mahler function
+$x^{-1}\prod_{t\ge0}P(x^{-d^t})$, and solved them for $d=2$ and $d=3$.
+We solve these relations for every $d$ and over every field, in the more general
+setting of the \emph{Mahler transform} $J(x)=P(x)\bar J(x^d)$ of a power series
+$\bar J(x)$ whose Jacobi continued fraction is known.
+The solution is an explicit algorithm, based on the Euclidean algorithm, which
+also decides whether the Jacobi continued fraction of $J(x)$ exists.
+For Mahler functions, this extends to all $d$ and all fields Badziahin's criterion
+for being badly approximable.
+We also prove a transfer theorem that gives closed formulas for every $d$-th
+shifted convergent of $J(x)$.
+\end{abstract}
+
+\maketitle
+
+% =======================================================
+\section{Introduction} \label{sec:intro}
+
+Let $\KK$ be a field, of arbitrary characteristic; in the examples $\KK$ will be
+the field $\QQ$ of rational numbers.
+The \emph{Jacobi continued fraction}, or \emph{$J$-fraction} for short,
+attached to two sequences
+$\bar{\mathbf u}=(\bar u_1,\bar u_2,\ldots)$ and
+$\bar{\mathbf v}=(\bar v_0,\bar v_1,\ldots)$
+of elements of $\KK$
+is the continued fraction
+\begin{equation}\label{eq:barJ}
+\bar J(x)=
+	\cFrac{\bar v_0 }{ 1 + \bar u_1 x}
+	- \cFrac{\bar v_1 x^2 }{ 1+\bar u_2x}
+	- \cFrac{\bar v_2 x^2 }{ 1 + \bar u_3x}
+	- \cdots
+\end{equation}
+Its \emph{value} is a formal power series in $x$ with coefficients in $\KK$.
+Basic properties of $J$-fractions can be found in
+\cite{Flajolet1980, Wall1948, Stieltjes1894Re}.
+We emphasize that the Hankel determinants of the series can be calculated
+from the $J$-fraction by means of the following fundamental relation, first
+stated by Heilermann in 1846 \cite{Heilermann1846}:
+\begin{equation}\label{eq:detH}
+H_n(\bar J)
+= \bar v_0^{\,n}\, \bar v_1^{\,n-1}\, \bar v_2^{\,n-2} \cdots
+  \bar v_{n-2}^{\,2}\, \bar v_{n-1},
+\end{equation}
+where $H_n(\bar J)=\det(\,\bar J_{i+j}\,)_{0\le i,j\le n-1}$ and
+$\bar J_k$ denotes the coefficient of $x^k$ in $\bar J(x)$.
+This makes the $J$-fraction a powerful tool for the evaluation of Hankel
+determinants.
+
+For a given series, the coefficients $\bar u_j,\bar v_j$ can always be computed
+step by step using Stieltjes' algorithm; however, in general, no simple closed
+formula for them is known.  It is therefore natural to study
+\emph{transformations} of power series under which the $J$-fraction behaves
+in a controlled way.  A classical example is the \emph{binomial transform}
+(see \cite[Prop.~4]{Barry2009}, where several other transformations are also
+treated): if $\bar J(x)$ is given by \eqref{eq:barJ}, then
+\begin{multline*}
+	\frac{1}{1-rx}\,\bar J\Bigl(\frac{x}{1-rx}\Bigr)\\
+	=\cFrac{\bar v_0 }{ 1 + (\bar u_1-r) x}
+	- \cFrac{\bar v_1 x^2 }{ 1+(\bar u_2-r)x}
+	- \cFrac{\bar v_2 x^2 }{ 1 + (\bar u_3-r)x}
+	- \cdots
+\end{multline*}
+
+In the present paper we study the behaviour of the $J$-fraction under the
+\emph{Mahler transform}.  Fix a positive integer $d\ge 2$ and a polynomial
+\begin{equation}\label{eq:P}
+P(x)=1+c_1x +c_2 x^2 + \cdots  +c_{d-1} x^{d-1}
+\end{equation}
+of degree less than $d$ with $P(0)=1$.  The Mahler transform (of modulus $d$
+and multiplier $P$) maps the series $\bar J(x)$ to
+\begin{equation}\label{eq:mahler}
+J(x)=P(x)\,\bar J(x^d).
+\end{equation}
+Our goal is to compute the $J$-fraction
+\begin{equation}\label{eq:J}
+J(x)=
+	\cFrac{v_0 }{ 1 + u_1 x}
+	- \cFrac{v_1 x^2 }{ 1+ u_2x}
+	- \cFrac{v_2 x^2 }{ 1 + u_3x}
+	- \cdots
+\end{equation}
+of $J(x)$ from the $J$-fraction \eqref{eq:barJ} of $\bar J(x)$,
+by explicit recurrence formulas for $u_j,v_j$ in terms of
+$\bar u_j,\bar v_j$ and $c_1,\ldots,c_{d-1}$.
+
+Unless otherwise stated, we make the standing assumption that both $\bar J$ and $J$
+admit a $J$-fraction expansion of the above \emph{normal} form, that is, all the
+coefficients $\bar v_j$ and $v_j$ are nonzero; by \eqref{eq:detH} this is
+equivalent to saying that all Hankel determinants of $\bar J$ and of $J$ are
+nonzero.  This assumption genuinely excludes some degenerate choices of the
+multiplier: for instance, for every $d\ge3$ one computes
+$H_2(J)=\bar v_0^2(c_2-c_1^2)$, so the case $c_2=c_1^2$ must be discarded.
+For $J$ the assumption need not be checked in advance: by
+Theorem~\ref{thm:crit} below, it can be read off from the recurrences themselves.
+Vanishing Hankel determinants could be handled by Hankel continued fractions
+instead of $J$-fractions \cite{Han2016Adv}; we do not compute the expansion in the
+degenerate cases in this paper (see Section~\ref{sec:conclusion}).
+
+\subsection{An example}
+Take $\bar J(x)=e^x$ and $d=2$, $P(x)=1+2x$.  The exponential series has a
+well-known $J$-fraction with completely explicit coefficients,
+$$
+e^x= \cFrac{1}{1-x } + \cFrac{\frac12 x^2}{1+\frac{1}{3}x}
++ \cFrac{\frac{1}{6^2}x^2}{1+ \frac{1}{3\cdot 5}x }
++ \cFrac{\frac{1}{10^2}x^2}{1+\frac{1}{5\cdot 7}x} + \cdots
+$$
+that is, in the normal form \eqref{eq:barJ},
+\begin{gather*}
+\bar u_1=-1,\qquad \bar u_j= \frac{1}{(2j-3)(2j-1)} \quad (j\ge 2);\\
+\bar v_0=1,\qquad \bar v_1=-\frac12,\qquad \bar v_j= -\frac{1}{(4j-2)^2}\quad (j\ge2).
+\end{gather*}
+All the numerators and denominators involved have only small prime factors.
+The $J$-fraction of the Mahler transform of $e^x$ is
+\begin{multline*}
+J(x)=(1+2x)\,e^{x^2}
+=
+\cFrac{1}{1-2x } + \cFrac{3x^2}{1+2x } - \cFrac{\frac{1}{6}x^2}{1-2x }
++ \cFrac{\frac{9}{2}x^2}{1+2x} \\
+- \cFrac{\frac{1}{162}x^2}{1-2x} +
+\cFrac{\frac{3299}{810}x^2}{1+2x} - \cFrac{\frac{81}{32990}x^2}{1-2x} + \cdots
+\end{multline*}
+Notice that $3299$ is a prime number: the coefficients $v_j$ have no simple
+multiplicative structure, and no product formula for them can be expected.
+On the other hand, the coefficients $u_j=(-1)^j\,2$ are very simple; for $d=2$
+this phenomenon was proved in \cite[Lemma 3.1]{Han2016Quaes}.
+What remains true is that the $v_j$ satisfy simple \emph{recurrences},
+as in Proposition \ref{Prop:d=2} below; the numerical values above are
+instantly reproduced by these recurrences.
+
+\subsection{Main results}
+We describe two algorithms, Algorithms \ref{AlgoI} and \ref{AlgoII} below,
+which take $d$ as input and output \emph{symbolic recurrence formulas}
+expressing the coefficients $u_j, v_j$ of \eqref{eq:J} in terms of
+$\bar u_j, \bar v_j$ and $c_1,\ldots,c_{d-1}$.
+For $d=2$ and $d=3$ the outputs are the following two propositions.
+
+\begin{Proposition}[$d=2$]\label{Prop:d=2}
+Let $P(x)=1+cx$ and $J(x)=P(x)\bar J(x^2)$,
+with $J$-fractions \eqref{eq:barJ} and \eqref{eq:J}.  Then
+\begin{align}
+	u_{j}&=(-1)^j c &&(j\ge 1), \notag\\
+	v_0&=\bar v_0, \qquad
+	v_1=-c^2 - \bar u_1, \notag\\
+	v_{2k+2} &=  \frac{\bar v_{k+1}}{ v_{2k+1}} &&(k\ge 0), \label{eq:d2rec1}\\
+	v_{2k+3} &=-c^2-\bar u_{k+2} -v_{2k+2} &&(k\ge 0). \label{eq:d2rec2}
+\end{align}
+\end{Proposition}
+
+\begin{Remark}\label{rem:d2cfrac}
+The recurrences \eqref{eq:d2rec1}--\eqref{eq:d2rec2} can be solved in closed
+continued fraction form.  Writing $w_i=-c^2-\bar u_i$, we have, for $j\ge1$,
+\begin{gather*}
+v_{2j}=
+\cFrac{\bar v_j}{w_j} -
+\cFrac{\bar v_{j-1}}{w_{j-1}} -
+\cdots -
+\cFrac{\bar v_1}{w_1},
+\\
+v_{2j+1}=
+w_{j+1} -
+\cFrac{\bar v_j}{w_j} -
+\cFrac{\bar v_{j-1}}{w_{j-1}} -
+\cdots -
+\cFrac{\bar v_1}{w_1}.
+\end{gather*}
+\end{Remark}
+
+\begin{Proposition}[$d=3$]\label{Prop:d=3}
+Let $P(x)=1+c_1x+c_2x^2$ and $J(x)=P(x)\bar J(x^3)$,
+with $J$-fractions \eqref{eq:barJ} and \eqref{eq:J}.  Then
+$$
+u_{3k+1} = -c_1 \quad (k\ge0), \qquad
+v_0=\bar v_0,\qquad
+v_1= c_2-c_1^2,\qquad
+u_3= \frac{c_1c_2+\bar u_1}{c_1^2-c_2},
+$$
+$$
+u_2 = c_1 - u_3, \qquad v_2 = -c_2 + u_2u_3,
+$$
+and, for $k\ge 1$,
+\begin{align*}
+	v_{3k} &= \frac{\bar v_{k}}{ v_{3k-1}\,v_{3k-2}},\\
+	v_{3k+1} &= c_2 -c_1^2 -v_{3k},\\
+	u_{3k+3}&= -\,\frac{c_1c_2 + \bar u_{k+1}+u_{3k-1}v_{3k}}{ v_{3k+1}},\\
+	u_{3k+2} &= c_1- u_{3k+3},\\
+	v_{3k+2} &=- c_2+ u_{3k+2}\, u_{3k+3}.
+\end{align*}
+The values are computed in the order
+$$
+v_0,\ v_1,\ u_1,\ u_3,\ u_2,\ v_2;\quad
+(v_3, v_4, u_6, u_5, v_5);\quad
+(v_6, v_7, u_9, u_8, v_8);\quad \ldots
+$$
+\end{Proposition}
+
+The recurrences also tell us when the $J$-fraction of $J$ exists.
+Their only denominators are products of the $v_j$, so they can be run, over any
+field, until some $v_n$ vanishes.  We prove (Theorem \ref{thm:crit}) that $J$
+admits a normal $J$-fraction if and only if this never happens, and that
+otherwise the first index $n$ with $v_n=0$ is characterized by
+$$
+H_1(J)\neq0,\ \ldots,\ H_n(J)\neq 0,\qquad H_{n+1}(J)=0.
+$$
+The same statement holds for the infinite products
+$\prod_{t\ge0}P(x^{d^t})$, which are the fixed points of the Mahler transform
+(Theorem \ref{thm:mahlerfn}).
+
+Our second main result is a \emph{transfer
+theorem} for the shifted convergents: writing
+$A_{\nu,\lambda}/B_{\nu,\lambda}$ for the convergents of the continued
+fraction obtained from the $J$-fraction \eqref{eq:J} by deleting the first
+$\lambda$ levels, and $\bar A_{\nu,\lambda}/\bar B_{\nu,\lambda}$ for those
+of \eqref{eq:barJ}, we prove that
+$$
+B_{md-1,\, kd+1} = \bar B_{m-1,\, k+1}(x^d)\, P(x)
+\qquad (m\ge 1,\ k\ge 0);
+$$
+see Theorem \ref{thm:main}.  The cases $m=1$ and $m=2$ are precisely the two
+identities on which the algorithms are built.  The proof is a short
+transfer-matrix argument, which also produces closed formulas for the
+shifted convergents $B_{md,\,kd}$ and their companions
+(Corollaries \ref{coro:Bmdkd} and \ref{coro:rec}).
+
+Our method is directly inspired by the paper of Badziahin
+\cite{Badziahin2019Mahler}, who studied the continued fraction expansions
+(over $\KK((x^{-1}))$) of the Mahler functions
+$g(x)=x^{-1}\prod_{t\ge0}P(x^{-d^t})$; these functions satisfy the functional
+equation $g(x)=P(x^{-1})\,g(x^d)\,x^{d-1}$, so they are fixed points of a
+Mahler-type transform.  Such continued fraction expansions are a key tool in
+the study of the rational approximation properties of Mahler numbers, for
+instance the Thue--Morse constant
+\cite{Badziahin2015Z, Badziahin2020Z}.
+More generally, continued fractions and Hankel determinants of Mahler-type
+series and automatic sequences have a rich history: explicit continued
+fraction expansions of such series were obtained by Shallit
+\cite{Shallit1979, Shallit1982} and, via the folding lemma, by van der
+Poorten and Shallit \cite{Poorten1992S}; the Hankel determinants of the
+Thue--Morse sequence were evaluated by Allouche, Peyri\`ere, Wen and Wen
+\cite{Allouche1998APWW}, with applications to irrationality exponents by
+Bugeaud \cite{Bugeaud2011} and, for the paperfolding numbers, by Guo, Wen
+and Wu \cite{Guo2014GWW}; see also
+\cite{Bacher2006, Han2015Wu, Fokkink2017}.
+Propositions \ref{Prop:d=2} and \ref{Prop:d=3} contain
+\cite[Theorems 1.1 and 1.2]{Badziahin2019Mahler} as the special case
+$\bar J=J$; see Section~\ref{sec:crit}.
+
+The relations from which we start are, in principle, those of Badziahin: for Mahler
+functions and for every $d$, he proved three polynomial identities between the
+partial quotients of consecutive blocks of $d$ levels
+\cite[Prop.~6.1 and~6.2]{Badziahin2019Mahler}, which are equivalent to the
+relations of Proposition~\ref{PropI} below (see Remark~\ref{rem:badziahin}).  He
+solved them by hand for $d=2$ and $d=3$.  The Thue--Morse case $d=2$, $P(x)=1-x$,
+had been treated before in \cite[Prop.~3.3]{Badziahin2015Z}.
+The recurrences for $d=2$ and $d=3$ were used again in \cite{Badziahin2021tLC} and
+\cite{Badziahin2022Eggins}; see Section~\ref{sec:crit}.
+Here we give a method to solve these relations for every $d$.
+Compared with \cite{Badziahin2019Mahler}, our contributions are the following.
+\begin{itemize}
+\item[(1)] We solve the relations for every $d$: the recurrence formulas are
+produced \emph{automatically} by an algorithm, which is a form of the Euclidean
+algorithm; the corresponding computer programs are very short
+(see the appendices).
+\item[(2)] We give a criterion for the existence of the $J$-fraction, valid for
+every $d$ and over every field (Theorems \ref{thm:crit} and
+\ref{thm:mahlerfn}).  For Mahler functions with $d=2,3$ and
+$\KK\subset\mathbb C$ it is \cite[Theorem 1.3]{Badziahin2019Mahler}; for $d=2$
+and any field, one implication is also contained in \cite{Badziahin2021tLC}.
+As a consequence, for every $d$ we can read off from the $v_j$ whether the
+corresponding Mahler numbers have irrationality exponent $2$
+(Corollary~\ref{coro:irr}).
+\item[(3)] Our proofs use only the standard calculus of continued fractions,
+with the classical notation of Perron's book \cite{Perron1957II};
+in particular, the general contraction formulas.
+\item[(4)] The setting is more general: we treat the Mahler
+\emph{transform} $\bar J(x)\mapsto P(x)\bar J(x^d)$ of an \emph{arbitrary}
+series, instead of Mahler \emph{functions}, which are the fixed points of the
+transform.  For $d=2$, a particular family of series which are not fixed points
+was already considered in \cite{Badziahin2021tLC}; see Remark~\ref{rem:tLC}.
+\item[(5)] We prove the transfer theorem stated above
+(Theorem \ref{thm:main}), which explains and unifies the identities
+used by the two algorithms, and yields closed formulas for the
+shifted convergents $B_{md,\,kd}$ (Corollary \ref{coro:Bmdkd}).
+\item[(6)] We give a combinatorial model, in terms of \emph{cyclic
+combinations}, for the families of polynomials manipulated by
+Algorithm \ref{AlgoII}, and use it to write the whole set of relations as one
+closed system (Proposition \ref{prop:system}).
+\end{itemize}
+Point (1) answers, in our setting, the following remark of Badziahin
+\cite{Badziahin2019Mahler}:
+\begin{quote}\it
+``As one can notice, the complexity of the recurrent formulae grows rapidly
+with $d$.  Therefore computer assistance may be needed to provide analogues of
+Theorems 1.1 and 1.2 for larger values of $d$.''
+\end{quote}
+
+The paper is organized as follows.
+Section~\ref{sec:cfrac} collects the classical material on general continued
+fractions: convergents, shifted convergents, and the general contraction
+formulas.  Section~\ref{sec:jfrac} fixes the notation for $J$-fractions and
+states the fundamental lemma on the convergents of a Mahler transform
+(Lemma \ref{lem:fund}).  Sections~\ref{sec:algoI} and~\ref{sec:algoII}
+present the two algorithms, each illustrated on the cases $d=2$ and $d=3$.
+Section~\ref{sec:crit} contains the criterion for the existence of the
+$J$-fraction and the application to Mahler functions.
+Section~\ref{sec:conj} contains the general transfer theorem, its proof,
+and several companion identities.
+Section~\ref{sec:monic} restates Algorithm \ref{AlgoII} in the monic
+normalization used by Badziahin and develops the combinatorial model,
+and Section~\ref{sec:conclusion} concludes.
+The short Sage programs realizing the two algorithms, together with their
+outputs for $d=2,3,4$, are reproduced in the appendices; they are also available, with
+their outputs, at \cite{github}.
+
+% =======================================================
+\section{General continued fractions} \label{sec:cfrac}
+
+In this section we recall basic definitions and properties of general
+continued fractions.  Everything here is classical; our main references are
+\cite{Wall1948, Perron1957II}.
+
+\subsection{Convergents}
+Consider the field $\KK(x)$ of rational functions.
+Let $\mathbf{a}=(a_1, a_2, \ldots)$ and $\mathbf{b}=(b_0, b_1, b_2, \ldots)$
+be two sequences of elements of $\KK[x]$.
+The \emph{generalized continued fraction} associated with
+$\mathbf{a}$ and $\mathbf{b}$ is written, using Pringsheim's notation,
+\begin{equation}\label{eq:GCF}
+b_0 +  \cFrac{a_1}{b_1}
++ \cFrac{a_2}{b_2}
++ \cFrac{a_3}{ b_3}
++ \cdots
+\end{equation}
+For the notions of \emph{value}, \emph{partial numerator and denominator},
+\emph{fundamental recurrence formulas} and \emph{equivalence transformations}
+of continued fractions, see \cite[p.~13--19]{Wall1948}.
+The \emph{(non-simplified) convergents} $A_n/B_n$ of \eqref{eq:GCF}
+are defined by the recurrences
+\begin{align}
+A_j&=b_jA_{j-1} + a_jA_{j-2}, \qquad  A_{-1} =1,\ A_0=b_0, \label{eq:FracRecA}\\
+B_j&=b_jB_{j-1} + a_jB_{j-2}, \qquad  B_{-1} =0,\ B_0=1. \label{eq:FracRecB}
+\end{align}
+The first values are
+\begin{align*}
+A_1&= b_1b_0+a_1, \\
+A_2&= b_0b_1b_2 + a_2b_0 + a_1b_2, \\
+A_3&= b_0b_1b_2b_3 + a_3b_0b_1 + a_2b_0b_3 + a_1b_2b_3 + a_1a_3,\\
+B_1&= b_1,\\
+B_2&= b_2b_1 + a_2,\\
+B_3&= b_3b_2b_1 + b_3a_2 + a_3b_1.
+\end{align*}
+
+\subsection{Shifted convergents}
+For $\lambda\ge 0$ let $A_{\nu,\lambda}/B_{\nu,\lambda}$ denote the convergents
+of the continued fraction obtained from \eqref{eq:GCF} by deleting the first
+$\lambda$ levels:
+$$
+\frac{A_{\nu,\lambda}}{B_{\nu, \lambda}}
+=
+b_{\lambda} +  \cFrac{a_{\lambda+1}}{b_{\lambda+1}}
++ \cFrac{a_{\lambda+2}}{b_{\lambda+2}}
++ \cdots
++ \cFrac{a_{\lambda+\nu}}{ b_{\lambda+\nu}},
+$$
+so that $A_{\nu,\lambda}, B_{\nu,\lambda}$ satisfy the recurrences
+\eqref{eq:FracRecA}--\eqref{eq:FracRecB} with $a_j, b_j$ replaced by
+$a_{\lambda+j}, b_{\lambda+j}$, and $A_{\nu,0}=A_\nu$, $B_{\nu,0}=B_\nu$.
+The following classical relations connect the shifted and unshifted
+convergents (see \cite{Perron1957II}):
+\begin{align}
+A_{\nu+\lambda-1} &= A_{\lambda-1}\, A_{\nu-1, \lambda}
++ a_{\lambda}\, A_{\lambda-2}\, B_{\nu-1, \lambda}, \label{eq:ShiftA}\\
+B_{\nu+\lambda-1} &= B_{\lambda-1}\, A_{\nu-1, \lambda}
++ a_{\lambda}\, B_{\lambda-2}\, B_{\nu-1, \lambda}, \label{eq:ShiftB}\\
+B_{\nu, \lambda } &= A_{\nu-1, \lambda+1}. \label{eq:AtoB}
+\end{align}
+More generally, applying \eqref{eq:ShiftB} to the continued fraction starting
+at level $s$ we get
+\begin{equation}\label{eq:ShiftBs}
+B_{\nu+\lambda-1, s} = B_{\lambda-1,s}\, B_{\nu, \lambda+s-1}
++ a_{\lambda+s}\, B_{\lambda-2,s}\, B_{\nu-1, \lambda+s}
+\end{equation}
+(use \eqref{eq:AtoB} to rewrite $A_{\nu-1,\lambda+s}=B_{\nu,\lambda+s-1}$),
+and, with $(\nu,\lambda)=(m-1,2)$ in \eqref{eq:ShiftBs}, the ``reverse''
+recurrence which removes elements from the \emph{front}:
+\begin{equation}\label{eq:RevB}
+B_{m, s} = b_{s+1}\, B_{m-1,s+1} + a_{s+2}\, B_{m-2,s+2}.
+\end{equation}
+No relation as simple as \eqref{eq:RevB} holds for the numerators $A$;
+for instance
+$$
+A_{j} = (b_1b_0+a_1)\, A_{j-2, 2} + a_{2}\, b_0\, B_{j-2, 2}.
+$$
+We shall also use the shifted convergents \emph{without the initial partial
+denominator} $b_\lambda$:
+$$
+\frac{A^-_{\nu,\lambda}}{B^-_{\nu, \lambda}}
+=
+\cFrac{a_{\lambda+1}}{b_{\lambda+1}}
++ \cFrac{a_{\lambda+2}}{b_{\lambda+2}}
++ \cdots
++ \cFrac{a_{\lambda+\nu}}{ b_{\lambda+\nu}},
+$$
+for which
+\begin{equation}\label{eq:BtoAminus}
+B^-_{\nu, \lambda}=B_{\nu, \lambda},  \qquad
+A^-_{\nu, \lambda}=A_{\nu, \lambda}-b_\lambda B_{\nu, \lambda}
+= a_{\lambda+1}\, B_{\nu-1, \lambda+1}.
+\end{equation}
+
+\subsection{General contraction}\label{ssec:contraction}
+A \emph{contraction} of the continued fraction \eqref{eq:GCF} is a continued
+fraction whose sequence of convergents is a subsequence of the convergents of
+\eqref{eq:GCF}.  The following general construction can be found in
+\cite[p.~11]{Perron1957II}.  Let $n_0<n_1<n_2< \cdots$ be a strictly
+increasing sequence of nonnegative integers.  The (non-simplified) contraction
+of \eqref{eq:GCF} along $(n_j)$ is the continued fraction
+\begin{equation}\label{eq:contractgeneral}
+t_0 +  \cFrac{s_1}{t_1}
++ \cFrac{s_2}{t_2}
++ \cFrac{s_3}{ t_3}
++ \cdots,
+\end{equation}
+whose $j$-th convergent equals $A_{n_j}/B_{n_j}$, where
+\begin{align}
+t_0&=\frac{A_{n_0}}{B_{n_0}}, \qquad t_1=B_{n_1}, \notag\\
+s_1&=(-1)^{n_0}\, a_1a_2\cdots a_{n_0+1}\,
+     \frac{B_{n_1-n_0-1,\, n_0+1}}{B_{n_0}}, \notag\\
+s_2&=(-1)^{n_1-n_0-1}\, a_{n_0+2}\cdots a_{n_1+1}\,
+     \frac{B_{n_0}\,B_{n_2-n_1-1,\, n_1+1}}{B_{n_1-n_0-1,\, n_0+1}}, \notag\\
+t_2&= \frac{B_{n_2-n_0-1,\, n_0+1}}{B_{n_1-n_0-1,\, n_0+1}}, \notag\\
+s_j&=(-1)^{n_{j-1}-n_{j-2}-1}\, a_{n_{j-2}+2}\cdots a_{n_{j-1}+1}\,
+	\frac{B_{n_j-n_{j-1}-1,\, n_{j-1}+1}}{B_{n_{j-1}-n_{j-2}-1,\, n_{j-2}+1}}
+	\qquad (j\ge3), \notag\\
+t_j&=	\frac{B_{n_j-n_{j-2}-1,\, n_{j-2}+1}}{B_{n_{j-1}-n_{j-2}-1,\, n_{j-2}+1}}
+	\qquad (j\ge3). \label{eq:contractstj}
+\end{align}
+When $n_0=0$, the special values of $s_2,t_2$ coincide with the general
+formulas for $s_j,t_j$; moreover, in this case the numerators and denominators
+of the convergents of \eqref{eq:contractgeneral}, computed by the recurrences
+\eqref{eq:FracRecA}--\eqref{eq:FracRecB}, are the polynomials $A_{n_j}$ and
+$B_{n_j}$ themselves, and not only proportional to them.
+
+\begin{Example}[even contraction]
+Take $n_j=2j$.  Then
+\begin{align*}
+	t_0&=b_{0}, \qquad
+	s_1= a_1b_2, \qquad
+	t_1= b_1b_2 + a_2,\\
+	s_j&= -\,\frac{a_{2j-2}a_{2j-1}b_{2j}}{b_{2j-2}} \qquad (j\ge2),\\
+	t_j&= \frac{b_{2j-2}b_{2j-1}b_{2j}  + a_{2j} b_{2j-2} + a_{2j-1}b_{2j}}{b_{2j-2}}
+	\qquad (j\ge2).
+\end{align*}
+This is the classical even contraction
+\cite{Wall1948, Perron1957II, Stieltjes1894Re}.
+\end{Example}
+
+\begin{Example}[$3$-contraction]
+Take $n_j=3j$.  Then
+\begin{align*}
+t_0&=b_{0}, \qquad
+s_1= a_1 ( b_3b_2 + a_3), \qquad
+t_1= b_3b_2b_1 + b_3a_2 + a_3b_1,\\
+s_j&= a_{3j-4}\, a_{3j-3}\, a_{3j-2}\,
+      \frac{ b_{3j}b_{3j-1} + a_{3j}}{b_{3j-3}b_{3j-4} + a_{3j-3}} \qquad (j\ge2),\\
+t_j&=	\frac{B_{5,\, 3j-5}}{b_{3j-3}b_{3j-4} + a_{3j-3}} \qquad (j\ge2),
+\end{align*}
+where $B_{5, 3j-5}$ is obtained from
+\begin{multline*}
+B_5= b_5b_4b_3b_2b_1 + b_5b_4b_3a_2 + b_5b_4a_3b_1 + b_5a_4b_2b_1\\
++b_5a_4a_2 + a_5 b_3b_2b_1 + a_5 b_3a_2 + a_5 a_3b_1
+\end{multline*}
+by replacing each index $i$ by $3j-5+i$.
+\end{Example}
+
+% =======================================================
+\section{$J$-fractions and the Mahler transform} \label{sec:jfrac}
+
+We now return to the $J$-fractions \eqref{eq:barJ} and \eqref{eq:J}.
+A $J$-fraction is the special case of \eqref{eq:GCF} given by
+\begin{equation}\label{eq:uvToab}
+b_0=0, \qquad b_j=1+u_jx, \qquad  a_1=v_0, \qquad a_j=-v_{j-1}x^2 \quad (j\ge2),
+\end{equation}
+and similarly for $\bar J$:
+\begin{equation}\label{eq:baruvToab}
+\bar b_0=0, \qquad \bar b_j=1+\bar u_jx, \qquad  \bar a_1=\bar v_0,
+\qquad \bar a_j=-\bar v_{j-1}x^2 \quad (j\ge2).
+\end{equation}
+We write $(A_n, B_n)$ for the convergents of $J$ and
+$(\bar A_m, \bar B_m)$ for the convergents of $\bar J$.
+Recall the basic facts (see \cite{Wall1948}): $B_n(0)=1$, $A_n(0)=v_0$
+$(n\ge1)$, $\deg A_n\le n-1$, $\deg B_n\le n$, and the approximation property
+\begin{equation}\label{eq:pade}
+B_n(x)\,J(x)-A_n(x) = O(x^{2n}),
+\end{equation}
+so that $A_n/B_n$ is the $[\,n-1\,/\,n\,]$ Pad\'e approximant of $J$.
+Moreover, by the determinant formula
+$$A_nB_{n-1}-A_{n-1}B_n=(-1)^{n-1}a_1a_2\cdots a_n
+= v_0v_1\cdots v_{n-1}\,x^{2n-2}\neq0,$$
+any common divisor of $A_n$ and $B_n$ is a power of $x$; since $B_n(0)=1$,
+the polynomials $A_n$ and $B_n$ are coprime.
+
+The next lemma is fundamental for everything that follows.  It is the
+$J$-fraction analogue of \cite[Lemma 4.1]{Badziahin2019Mahler}.
+
+\begin{Lemma}\label{lem:fund}
+Let $J(x)=P(x)\bar J(x^d)$ as in \eqref{eq:mahler}, and suppose that $J$ and
+$\bar J$ admit normal $J$-fractions.  Then, for all $m\ge0$,
+\begin{equation}\label{eq:IAAIBB}
+	A_{md}(x)=\bar A_m(x^d)\, P(x),
+	\qquad
+	B_{md}(x)=\bar  B_{m} (x^d).
+\end{equation}
+\end{Lemma}
+
+\begin{proof}
+Set $A^*(x)=\bar A_m(x^d)P(x)$ and $B^*(x)=\bar B_m(x^d)$.  Then
+$\deg A^*\le d(m-1)+(d-1)=md-1$, $\deg B^*\le md$, $B^*(0)=1$, and, by
+\eqref{eq:pade} applied to $\bar J$,
+$$
+B^*(x)J(x)-A^*(x)
+= P(x)\,\bigl[\bar B_m\bar J-\bar A_m\bigr](x^d)
+= P(x)\, O(x^{2md}) = O(x^{2md}).
+$$
+Thus the pair $(A^*,B^*)$ satisfies the same degree bounds, normalization and
+approximation property \eqref{eq:pade} as the pair $(A_{md},B_{md})$.
+It remains to see that these conditions determine the pair uniquely.
+Writing $B^*(x)=1+\beta_1x+\cdots+\beta_{md}x^{md}$, the coefficients of
+$x^{md}, x^{md+1},\ldots, x^{2md-1}$ in $B^*J-A^*$ give $md$ linear equations
+for the $md$ unknowns $\beta_1,\ldots,\beta_{md}$, whose coefficient matrix is
+(up to reversing the order of rows and columns) the Hankel matrix of $J$ of
+order $md$.  Its determinant $H_{md}(J)$ is nonzero by the standing assumption
+and \eqref{eq:detH}.  Hence $B^*$ is unique, i.e., $B^*=B_{md}$; then $A^*$ is
+determined as the truncation of $B^*J$ to order $md-1$, so $A^*=A_{md}$.
+\end{proof}
+
+Lemma \ref{lem:fund} says that the convergents of $\bar J$ reappear, after the
+substitution $x\mapsto x^d$ and the multiplication of the numerators by
+$P(x)$, as every $d$-th convergent of $J$.  In terms of continued fractions:
+the \emph{$d$-contraction} of the $J$-fraction of $J$ coincides with the
+continued fraction obtained from the $J$-fraction of $\bar J$ by substituting
+$x\mapsto x^d$ and multiplying $\bar a_1$ by $P(x)$.  This observation is the
+engine of both algorithms below.
+
+% =======================================================
+\section{Algorithm I} \label{sec:algoI}
+
+We apply the general contraction of Section \ref{ssec:contraction} to the
+$J$-fraction of $J$, written in the form \eqref{eq:uvToab},
+$$
+	J(x)=\cFrac{a_1}{b_1}
++ \cFrac{a_2}{b_2}
++ \cFrac{a_3}{ b_3}
++ \cdots,
+$$
+along the subsequence $n_j=jd$ (the \emph{$d$-contraction}).
+Since $n_0=0$ and $b_0=0$, the formulas
+\eqref{eq:contractstj} give the contraction
+$
+J(x)= \cFrac{s_1}{t_1}
++ \cFrac{s_2}{t_2}
++ \cdots
+$
+with
+\begin{align}
+s_1&= a_1\, {B_{d-1, 1}},\qquad
+t_1=B_{d}, \notag\\
+s_j&=(-1)^{d-1}\, a_{jd-2d+2}\cdots a_{jd-d+1}\,
+		\frac{B_{d-1,\, jd-d+1}}{B_{d-1,\, jd-2d+1}} \qquad (j\ge2), \notag\\
+t_j&=	\frac{B_{2d-1,\, jd-2d+1}}{B_{d-1,\, jd-2d+1}} \qquad (j\ge2).
+\label{eq:dcontr}
+\end{align}
+On the other hand, by Lemma \ref{lem:fund} the convergents of this contraction
+are exactly the pairs $(\bar A_j(x^d)P(x),\ \bar B_j(x^d))$.  Since the partial
+numerators and denominators of a continued fraction are determined by the
+sequence of these pairs (by the recurrences
+\eqref{eq:FracRecA}--\eqref{eq:FracRecB} and the determinant formula), the contraction
+coincides with the continued fraction obtained from the $J$-fraction of
+$\bar J$ by the substitution $x\mapsto x^d$ followed by the multiplication of
+the first partial numerator by $P(x)$:
+$$
+s_1=P(x)\, \bar a_1, \qquad
+s_j=\bar a_j(x^d)\quad (j\ge2), \qquad
+t_j=\bar b_j(x^d) \quad (j\ge1).
+$$
+Comparing with \eqref{eq:dcontr} we obtain
+\begin{align}
+P(x)\,\bar a_1&= a_1\, {B_{d-1, 1}}, \label{eq:cmp1}\\
+\bar b_1(x^d)&=B_{d}, \notag\\
+\bar a_j(x^d)&=(-1)^{d-1} a_{jd-2d+2}\cdots a_{jd-d+1}\,
+		\frac{B_{d-1,\, jd-d+1}}{B_{d-1,\, jd-2d+1}} \qquad (j\ge2), \label{eq:cmp3}\\
+\bar b_j(x^d)&=	\frac{B_{2d-1,\, jd-2d+1}}{B_{d-1,\, jd-2d+1}} \qquad (j\ge2).
+\label{eq:cmp4}
+\end{align}
+Since $\bar a_1=\bar v_0$ and $a_1=v_0$ are constants and
+$B_{d-1,1}(0)=P(0)=1$, comparing constant terms in \eqref{eq:cmp1} gives
+$$
+\bar a_1=a_1, \qquad B_{d-1,1} =P(x).
+$$
+In \eqref{eq:cmp3}, the left-hand side $-\bar v_{j-1}x^{2d}$ and the product
+$a_{jd-2d+2}\cdots a_{jd-d+1}=(-1)^d v_{jd-2d+1}\cdots v_{jd-d}\, x^{2d}$
+are monomials of the same degree, so the ratio
+$B_{d-1, jd-d+1}/B_{d-1, jd-2d+1}$ is a constant; as both polynomials have
+constant term $1$, the ratio equals $1$.  By induction on $j$,
+\begin{equation}\label{eq:Bd1}
+{B_{d-1,\, jd+1}} = B_{d-1,1}= P(x) \qquad (j\ge 0),
+\end{equation}
+and \eqref{eq:cmp3} becomes
+\begin{equation}\label{eq:aprod}
+\bar a_j(x^d)=(-1)^{d-1}\, a_{jd-2d+2}\cdots a_{jd-d+1} \qquad (j\ge2).
+\end{equation}
+Then \eqref{eq:cmp4} becomes
+\begin{equation}\label{eq:B2d1}
+{B_{2d-1,\, jd-2d+1}} = \bar b_j(x^d)\, P(x) \qquad (j\ge 2).
+\end{equation}
+Finally we express $B_{2d-1, jd-2d+1}$ through \eqref{eq:Bd1}.
+Taking $(\nu,\lambda)=(d,d)$ and $s=jd-2d+1$ in \eqref{eq:ShiftBs}:
+\begin{align*}
+B_{2d-1,\, jd-2d+1}
+&= B_{d-1,\,jd-2d+1}\, B_{d,\, jd-d} + a_{jd-d+1}\, B_{d-2,\,jd-2d+1}\, B_{d-1,\, jd-d+1}\\
+&= P\cdot B_{d,\, jd-d} + a_{jd-d+1}\, B_{d-2,\,jd-2d+1}\cdot P,
+\end{align*}
+and \eqref{eq:B2d1} yields
+$\bar b_j(x^d) = B_{d,\, jd-d} + a_{jd-d+1}\, B_{d-2,\,jd-2d+1}$.
+We summarize:
+
+\begin{Proposition}\label{PropI}
+With the above notation, for $j\ge2$,
+\begin{align}
+\bar a_j(x^d)&=(-1)^{d-1}\, a_{jd-2d+2}\cdots a_{jd-d+1}, \label{eq:PropI1}\\
+P(x) &= {B_{d-1,\, jd-d+1}}, \label{eq:PropI2}\\
+\bar b_j(x^d) &= B_{d,\, jd-d} + a_{jd-d+1}\, B_{d-2,\,jd-2d+1}. \label{eq:PropI3}
+\end{align}
+\end{Proposition}
+
+From Proposition \ref{PropI} we can extract recurrence formulas for
+$u_j, v_j$ in terms of $\bar u_j, \bar v_j$.
+
+\begin{Algorithm}\label{AlgoI}
+In the relations \eqref{eq:PropI1}--\eqref{eq:PropI3} (for a symbolic index
+$j=k+2$), replace $a, b$ by $u, v$ via
+\eqref{eq:uvToab}--\eqref{eq:baruvToab} and expand; comparing the coefficients
+of the powers of $x$ yields a system of $2d$ polynomial equations in the $2d$
+``new'' unknowns $u_{dk+d+1},\ldots,u_{dk+2d}$,
+$v_{dk+d},\ldots,v_{dk+2d-1}$, the quantities with smaller indices being
+regarded as known parameters.  The system is not linear, but it can be solved
+greedily: repeatedly select the equation containing the fewest unknowns,
+solve it for its unknown of highest index, and substitute the result into the
+remaining equations.
+\end{Algorithm}
+
+Algorithm \ref{AlgoI} is straightforward to implement; a complete Sage program
+(a dozen lines) and its outputs for $d=2,3$ are given in
+Appendix~\ref{app:progI}.
+We do not prove that the greedy elimination succeeds for
+every $d$; running the program shows that it does for $2\le d\le 5$.
+Algorithm \ref{AlgoII} below solves the same system by an explicit
+elimination which works for every $d$.  In particular, for every $d$ the system
+has exactly one solution in which the new $v_j$ are nonzero.
+
+\begin{Example}[$d=2$]
+Proposition \ref{PropI} reads, for $j\ge2$,
+\begin{align*}
+\bar a_j(x^2)&=- a_{2j-2}\, a_{2j-1}, \\
+1+cx &= b_{2j},\\
+\bar b_j(x^2)  &=	 b_{2j-1}\, b_{2j} + a_{2j}   + a_{2j-1}.
+\end{align*}
+In terms of $u,v$:
+\begin{align*}
+-\bar v_{j-1}x^4 &= -v_{2j-3}\, v_{2j-2}\,  x^4, \\
+1+cx &= 1+u_{2j}x,\\
+1+\bar u_j x^2  &=	 (1+u_{2j-1}x)(1+u_{2j}x) - v_{2j-1}x^2   - v_{2j-2} x^2.
+\end{align*}
+Comparing coefficients:
+\begin{gather*}
+\bar v_{j-1} = v_{2j-3}\, v_{2j-2}, \qquad
+u_{2j} = c, \qquad
+u_{2j-1}+ u_{2j}=0, \\
+\bar u_j = u_{2j-1}u_{2j} - v_{2j-1}  - v_{2j-2}.
+\end{gather*}
+Solving these equations as in Algorithm \ref{AlgoI}, and computing the initial
+values $v_0, v_1, u_1$ directly from the definition, we obtain
+Proposition \ref{Prop:d=2}.
+\end{Example}
+
+\begin{Example}[$d=3$]
+For $P(x)=1+c_1x+c_2x^2$, comparing coefficients in
+Proposition \ref{PropI} (with $j=k+2$) gives the system
+\begin{align*}
+0&=v_{3k+1}v_{3k+2}v_{3k+3} - \bar v_{k+1}, \\
+0&=-c_1 + u_{3k+5} + u_{3k+6}, \\
+0&=u_{3k+5}u_{3k+6} - c_2 - v_{3k+5}, \\
+0&=u_{3k+4} + u_{3k+5} + u_{3k+6}, \\
+0&=u_{3k+4}u_{3k+5} + u_{3k+4}u_{3k+6} + u_{3k+5}u_{3k+6} - v_{3k+3} - v_{3k+4} - v_{3k+5}, \\
+0&=u_{3k+4}u_{3k+5}u_{3k+6} - u_{3k+2}v_{3k+3} - u_{3k+6}v_{3k+4} - u_{3k+4}v_{3k+5} - \bar u_{k+2}.
+\end{align*}
+Solving by Algorithm \ref{AlgoI} and adding the initial values, we obtain
+Proposition \ref{Prop:d=3}, after a slight rewriting.
+\end{Example}
+
+% =======================================================
+\section{Algorithm II} \label{sec:algoII}
+
+The second algorithm uses the same relations as the first one, but it organizes
+them in such a way that no system of equations has to be solved.
+Writing \eqref{eq:Bd1} for $j=k$, and \eqref{eq:PropI3} for $j=k+2$, we have, for
+all $k\ge0$,
+\begin{align}
+	B_{d-1,\, dk+1} &=   P(x), \label{eq:II1}\\
+	B_{d,\, dk+d} &= \bar b_{k+2}(x^d) - a_{dk+d+1}\, B_{d-2,\, dk+1}.
+	\label{eq:II2}
+\end{align}
+The point is that in \eqref{eq:II2} the coefficients of the levels
+$dk+d+1,\ldots,dk+2d$, which we want to compute, appear on the left-hand side, while
+the right-hand side only involves the preceding levels and $v_{dk+d}$.
+
+\begin{Remark}\label{rem:badziahin}
+Let us compare these relations with those of Badziahin, who proved
+the following three identities in the case $\bar J=J$, for every $d$.
+By \eqref{eq:BtoAminus}, identity \eqref{eq:II1} can be written as
+$$
+A^-_{d,\, dk} =  a_{dk+1}\, P(x),
+$$
+which is \cite[Eq.~(6.1)]{Badziahin2019Mahler}, and
+\eqref{eq:B2d1} can be written as
+\begin{equation}\label{eq:B23}
+A^-_{2d,\, kd} = a_{kd+1}\,\bar b_{k+2}(x^d)\, P(x),
+\end{equation}
+which is \cite[Eq.~(6.2)]{Badziahin2019Mahler}.  We have seen in
+Section~\ref{sec:algoI} that, in the presence of \eqref{eq:II1}, the
+identities \eqref{eq:B2d1} and \eqref{eq:II2} are equivalent.
+His third identity \cite[Eq.~(6.3)]{Badziahin2019Mahler} is
+$$
+B_{2d,\,kd}  = \bar a_{k+2}(x^d)  + \bar b_{k+2}(x^d)\,  B_{d,\, kd}.
+$$
+In the presence of \eqref{eq:II1} and \eqref{eq:II2}, it is
+equivalent to the product formula \eqref{eq:PropI1} for $j=k+2$.  Indeed,
+\eqref{eq:ShiftBs} with $(\nu,\lambda)=(d,d+1)$ and $s=kd$, followed by
+\eqref{eq:II1} and \eqref{eq:II2}, gives
+\begin{align*}
+B_{2d,\,kd}
+&=B_{d,\,kd}\,B_{d,\,kd+d}+a_{kd+d+1}\,B_{d-1,\,kd}\,B_{d-1,\,kd+d+1}\\
+&=\bar b_{k+2}(x^d)\,B_{d,\,kd}
+-a_{kd+d+1}\bigl(B_{d,\,kd}\,B_{d-2,\,kd+1}-B_{d-1,\,kd}\,B_{d-1,\,kd+1}\bigr),
+\end{align*}
+and, by the determinant formula for the continued fraction starting at level $s$,
+\begin{equation}\label{eq:detshift}
+B_{d,\,s}\,B_{d-2,\,s+1}-B_{d-1,\,s}\,B_{d-1,\,s+1}
+=(-1)^{d}\,a_{s+2}\,a_{s+3}\cdots a_{s+d}.
+\end{equation}
+Hence
+$B_{2d,\,kd}=\bar b_{k+2}(x^d)\,B_{d,\,kd}+(-1)^{d-1}a_{kd+2}\cdots a_{kd+d+1}$.
+In \cite{Badziahin2019Mahler} the product formula is
+derived from (6.3) for $d=2$ and $d=3$, by a separate computation in each case, and
+the relations are then solved for these two values of~$d$.
+Our contribution is the explicit solution for every $d$, which we now describe.
+\end{Remark}
+
+The value of $v_{dk+d}$ is given by
+\eqref{eq:aprod}.  Comparing the two sides of \eqref{eq:aprod} with $j=k+2$,
+$$
+-\bar v_{k+1}x^{2d}
+=(-1)^{d-1}\prod_{i=2}^{d+1}\bigl(-v_{kd+i-1}x^2\bigr)
+=-\Bigl(\prod_{j=1}^{d}v_{kd+j}\Bigr)x^{2d},
+$$
+we get
+\begin{equation}\label{eq:vprod}
+\bar v_{k+1}=\prod_{j=1}^{d}v_{kd+j},
+\qquad\text{hence}\qquad
+	v_{dk+d} = \frac{\bar v_{k+1}}{ \prod_{j=1}^{d-1}{v_{dk+j}}}.
+\end{equation}
+
+Relations \eqref{eq:II1}--\eqref{eq:II2} are not linear in the $u_j,v_j$, and
+it is not obvious how to solve them systematically.  The crucial idea is the
+following bookkeeping.  Regard
+$$
+\bar v_{k+j-1},\ \bar u_{k+j},\ v_{dk+j-1},\ u_{dk+j} \quad (1\leq j\leq d)
+\qquad\text{and}\qquad c_{j}\ (1\leq j\leq d-1)
+$$
+as \emph{known parameters}, and
+$$
+v_{dk+d+j-1},\ u_{dk+d+j} \quad (1\leq j\leq d)
+$$
+as \emph{unknowns}.  Define two families of polynomials with constant term $1$.
+First, for $0\le m\le d-1$, let
+$$
+S_m(x) := B_{m,\, dk+d-m-1}.
+$$
+By \eqref{eq:RevB} the $S_m$ satisfy
+\begin{align}
+S_0(x)&=1, \qquad
+S_1(x)= b_{dk+d-1} = 1+u_{dk+d-1}x, \label{eq:AlgoS12}\\
+S_m(x)&= b_{dk+d-m}\, S_{m-1}(x) + a_{dk+d-m+1}\, S_{m-2}(x)  \qquad (m\geq 2),
+\label{eq:AlgoS3}
+\end{align}
+so they involve only known parameters.  Second, for $0\le m\le d$, let
+$$
+T_m(x) := B_{m,\,dk+2d-m}.
+$$
+By \eqref{eq:II1}, \eqref{eq:II2}, \eqref{eq:RevB} and the fact that
+$B_{d-2,\, dk+1}= S_{d-2}(x)$, the $T_m$ satisfy
+\begin{align}
+T_d(x)&=  \bar b_{k+2}(x^d) - a_{dk+d+1}\, S_{d-2}(x)
+= 1+\bar u_{k+2}x^d + v_{dk+d}\,x^2\, S_{d-2}(x), \label{eq:AlgoT1}\\
+T_{d-1}(x)&=P(x), \label{eq:AlgoT2}\\
+T_{m-2}(x)&=\frac{T_m(x) - b_{dk+2d-m+1}\, T_{m-1}(x)}{a_{dk+2d-m+2}}
+\qquad (2\le m\le d).\label{eq:AlgoT3}
+\end{align}
+Note that $T_d$ is known thanks to \eqref{eq:vprod}, that $T_{d-1}=P$ is
+known, and that the descending recurrence \eqref{eq:AlgoT3} involves the
+unknowns $b_{dk+2d-m+1}=1+u_{dk+2d-m+1}x$ and
+$a_{dk+2d-m+2}=-v_{dk+2d-m+1}x^2$.
+Since each $T_m$ is a polynomial with constant term $1$, these unknowns are
+forced, degree by degree:
+
+\begin{Algorithm}\label{AlgoII}
+Suppose that \par
+(s1)	$k$ is a formal symbol; \par
+(s2) the symbols
+$\bar v_{k+j-1}, \bar u_{k+j}, v_{dk+j-1}, u_{dk+j}$ $(1\leq j\leq d)$
+and $ c_{j}$ $(1\leq j\leq d-1)$ are known parameters;\par
+(s3) the symbols $v_{dk+d+j-1}, u_{dk+d+j}$ ($1\leq j\leq d$)
+are unknowns. \par
+\noindent
+The unknowns are determined explicitly as follows.
+First, $v_{dk+d}$ is given by \eqref{eq:vprod}.
+Compute $S_{d-2}(x)$ by \eqref{eq:AlgoS12}--\eqref{eq:AlgoS3}, and
+$T_d(x)$, $T_{d-1}(x)$ by \eqref{eq:AlgoT1}--\eqref{eq:AlgoT2}.
+Then, for $m=d, d-1, \ldots, 3, 2$, writing
+$T_m = (1+u_{dk+2d-m+1}x)\,T_{m-1} - v_{dk+2d-m+1}\,x^2\, T_{m-2}$: \par
+(1) determine $u_{dk+2d-m+1}$ by comparing the coefficients of $x$;\par
+(2) determine $v_{dk+2d-m+1}$ by comparing the coefficients of $x^2$;\par
+(3) then solve for $T_{m-2}(x)$, which is again a polynomial with constant
+term~$1$.\par
+\noindent
+When $T_1(x)=1+u_{dk+2d}\,x$ is reached, read off the last unknown
+$u_{dk+2d}$ as its coefficient of $x$.
+\end{Algorithm}
+
+Unlike Algorithm \ref{AlgoI}, Algorithm \ref{AlgoII} involves no equation
+solving at all: it is an explicit elimination that succeeds for every $d$.
+The only divisions are by the $v_j$.
+
+The mechanism is that of the Euclidean algorithm.  In the monic
+normalization of Section~\ref{sec:monic}, the recurrence that defines the descent
+reads
+$$
+T_m=(x+\alpha_{dk+2d-m+1})\,T_{m-1}+\beta_{dk+2d-m+2}\,T_{m-2},
+$$
+where $T_m$ is a monic polynomial of degree $m$; this is the division of
+$T_m$ by $T_{m-1}$, with remainder $\beta_{dk+2d-m+2}\,T_{m-2}$.  Thus the
+coefficients of the levels $dk+d+1,\ldots,dk+2d$ are obtained by applying the
+Euclidean algorithm to the pair $(T_d,T_{d-1})$.  In terms of the $J$-fraction
+\eqref{eq:J}, they are given by the expansion
+\begin{equation}\label{eq:euclid}
+\frac{T_d(x)}{P(x)}=b_{dk+d+1}+\cFrac{a_{dk+d+2}}{b_{dk+d+2}}+\cdots
++\cFrac{a_{dk+2d}}{b_{dk+2d}},
+\end{equation}
+where $P$ is given and $T_d$ is known from the preceding block by
+\eqref{eq:vprod} and \eqref{eq:AlgoT1}.
+
+A Sage program and its outputs for $d=2,3,4$ are given in
+Appendix~\ref{app:progII}.
+
+\medskip
+\noindent\emph{The initial values.}
+Algorithm \ref{AlgoII} computes the coefficients of the levels $dk+d+1,\ldots,dk+2d$
+for $k\ge0$.  The values $v_0$, $u_1,\ldots,u_d$ and $v_1,\ldots,v_{d-1}$ are obtained
+by the same descent.  First, $v_0=\bar v_0$.  Next, put
+$T_m(x):=B_{m,\,d-m}$ for $0\le m\le d$.  By Lemma \ref{lem:fund} and
+\eqref{eq:II1},
+\begin{equation}\label{eq:init}
+T_d(x)=B_{d}=1+\bar u_1x^d,\qquad T_{d-1}(x)=B_{d-1,1}=P(x),
+\end{equation}
+and \eqref{eq:AlgoT3} holds with $k=-1$.  Hence steps (1)--(3), with $k=-1$ and
+with the starting values \eqref{eq:init}, give
+$u_1,v_1,u_2,v_2,\ldots,u_{d-1},v_{d-1}$ and $u_d$.  In other words, the initial
+block is the case $k=-1$ of the algorithm, in which the term containing $S_{d-2}$ is
+omitted.
+
+\begin{Example}[$d=2$]
+We have $v_{2k+2} =  {\bar v_{k+1}}/{v_{2k+1}}$ by \eqref{eq:vprod},
+and
+$$
+	T_2(x)= 1+ \bar u_{k+2} x^2  + v_{2k+2}x^2, \qquad
+T_{1}(x)=1 + c_1x.
+$$
+From
+$T_2(x)=(1+u_{2k+3}x)\, T_{1}(x) - v_{2k+3}x^2\, T_{0}(x)$,
+i.e.,
+$$
+1+ \bar u_{k+2} x^2  + v_{2k+2}x^2 =
+(1+u_{2k+3}x) (1+c_1x) - v_{2k+3}x^2,
+$$
+we get $u_{2k+3} = -c_1$ (coefficient of $x$)
+and $ v_{2k+3}=-c_1^2 -\bar u_{k+2} -v_{2k+2}$ (coefficient of $x^2$);
+here $T_0=1$ terminates the descent, and the coefficient of $x$ in
+$T_1$ gives $u_{2k+4}=c_1$.
+For the initial values, $T_2(x)=1+\bar u_1x^2$ gives in the same way
+$u_1=-c_1$, $v_1=-c_1^2-\bar u_1$ and $u_2=c_1$.
+This is Proposition \ref{Prop:d=2} again.
+\end{Example}
+
+\begin{Example}[$d=3$]
+We have
+$
+	v_{3k+3} = {\bar v_{k+1}}/({v_{3k+1}v_{3k+2}})
+$
+and
+$$
+	T_3(x) = 1+\bar u_{k+2}x^3 + v_{3k+3}\,x^2 (1+u_{3k+2}x), \qquad
+T_{2}(x)= 1+c_1x +c_2 x^2 .
+$$
+From
+$T_3(x)=(1+u_{3k+4}x)\, T_{2}(x) - v_{3k+4}x^2\, T_{1}(x)$
+we get, comparing the coefficients of $x$ and $x^2$ and then solving for
+$T_1$,
+\begin{gather*}
+	u_{3k+4} = -c_1, \qquad
+	v_{3k+4} = c_2 -c_1^2 -v_{3k+3}, \\
+	T_1(x) = 1- \frac{c_1c_2 +\bar u_{k+2}+u_{3k+2}v_{3k+3}}{ v_{3k+4}}\, x.
+\end{gather*}
+The coefficient of $x$ in $T_1$ gives
+$$
+u_{3k+6}=
+-\,\frac{c_1c_2 + \bar u_{k+2}+u_{3k+2}v_{3k+3}}{ v_{3k+4}}.
+$$
+Finally, from
+$T_2(x)=(1+u_{3k+5}x)\, T_{1}(x) - v_{3k+5}x^2\, T_{0}(x)$
+we get
+$ u_{3k+5} = c_1- u_{3k+6} $ and $ v_{3k+5} =- c_2+ u_{3k+5}\, u_{3k+6} $.
+For the initial values we start from $T_3(x)=1+\bar u_1x^3$; the same computation,
+without the terms containing $v_{3k+3}$, gives
+\begin{gather*}
+u_1=-c_1,\qquad v_1=c_2-c_1^2,\qquad u_3=-\frac{c_1c_2+\bar u_1}{v_1},\\
+u_2=c_1-u_3,\qquad v_2=-c_2+u_2u_3.
+\end{gather*}
+This is Proposition \ref{Prop:d=3}.
+\end{Example}
+
+% =======================================================
+\section{A normality criterion, and Mahler functions} \label{sec:crit}
+
+So far we have assumed that $J$ admits a normal $J$-fraction.  We now show that this
+can be decided by Algorithm \ref{AlgoII} itself.
+
+\subsection{The criterion}
+Let $c_1,\ldots,c_{d-1}$ and $\bar u_j$ $(j\ge1)$ be arbitrary elements of $\KK$, and
+let $\bar v_j$ $(j\ge0)$ be nonzero elements of $\KK$.  They define $P$, the normal
+$J$-fraction $\bar J$ and the series $J(x)=P(x)\bar J(x^d)$, about which nothing is
+assumed.  Run Algorithm \ref{AlgoII} on these data, starting with the initial block
+and then taking $k=0,1,2,\ldots$; this produces successively
+$$
+v_0,\ u_1,\ v_1,\ u_2,\ v_2,\ \ldots
+$$
+The computation of $u_j$ and $v_j$ requires only
+divisions by $v_1,\ldots,v_{j-1}$.  Therefore the algorithm either runs forever, or
+stops at the first index $n\ge1$ such that $v_n=0$.
+
+\begin{Theorem}\label{thm:crit}
+Let $\KK$ be any field and $d\ge2$.  With the above notation:
+\begin{itemize}
+\item[(i)] if $v_j\neq0$ for all $j$, then $J$ admits a normal $J$-fraction,
+and its coefficients are the $u_j,v_j$ produced by the algorithm;
+\item[(ii)] if $v_n$ is the first vanishing $v_j$, then
+$H_j(J)\neq0$ for $1\le j\le n$ and $H_{n+1}(J)=0$.
+\end{itemize}
+In particular, $J$ admits a normal $J$-fraction if and only if no $v_j$ vanishes.
+\end{Theorem}
+
+The proof consists in specializing the generic case, for which we need the
+following lemma.  We set $H_0=1$.
+
+\begin{Lemma}\label{lem:generic}
+Let $c_1,\ldots,c_{d-1},\bar J_0,\bar J_1,\bar J_2,\ldots$ be independent
+indeterminates over $\QQ$, let $c_0=1$, and let
+$J_{dn+i}=c_i\bar J_n$ for $n\ge0$ and $0\le i\le d-1$.  Then
+$H_N(J)=\det(J_{i+j})_{0\le i,j\le N-1}\neq0$ for all $N\ge0$.
+\end{Lemma}
+
+\begin{proof}
+We use induction on $N$, the case $N=0$ being trivial.  Let $N\ge1$ and write
+$2N-2=dn+r$ with $0\le r\le d-1$.
+
+If $n=0$, then $H_N(J)=\bar J_0^{\,N}\det(c_{i+j})_{0\le i,j\le N-1}$.  For $N=1$ this is
+$\bar J_0$.  For $N\ge2$, specialize $c_{N-1}=1$ and $c_i=0$ for $i\neq0,N-1$;
+the entries below the antidiagonal become $0$ and those on the antidiagonal become
+$1$, so that the determinant becomes $\pm1$.  Hence $H_N(J)\neq0$.
+
+If $n\ge1$, then $2(N-1)\le dn+d-1<2dn$, so that $q:=dn-N+1$ satisfies $1\le q$, and
+$N-q=2N-1-dn=r+1\geq1$.  The indeterminate $\bar J_n$ occurs only in the entries
+with $i+j\ge dn$; as $i,j\le N-1$, these entries lie in the last $r+1$ rows and in
+the last $r+1$ columns.  Hence $H_N(J)$ has degree at most $r+1$ in $\bar J_n$, and the
+coefficient of $\bar J_n^{\,r+1}$ is
+$$
+\det(c_{i+j-dn})_{q\le i,j\le N-1}\cdot
+\det(J_{i+j})_{0\le i,j\le q-1},
+$$
+where $c_m=0$ for $m<0$.
+The first factor is the determinant of a matrix with zeros above the antidiagonal
+$i+j=dn$ and entries $c_0=1$ on it, so it equals $\pm1$; the second factor is
+$H_q(J)$, which is nonzero by the induction hypothesis, since $q=N-r-1<N$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem \ref{thm:crit}]
+Consider first the generic case, where the $c_j$, $\bar u_j$, $\bar v_j$ are independent
+indeterminates over $\QQ$; we denote the corresponding objects by a superscript $\circ$.
+The coefficients of the series $\bar J^\circ$ are algebraically independent over $\QQ$,
+because for every $m$ the first $2m$ of them generate the same field as
+$\bar v_0,\bar u_1,\bar v_1,\ldots,\bar v_{m-1},\bar u_m$.  By
+Lemma~\ref{lem:generic} all Hankel determinants of
+$J^\circ=P^\circ(x)\bar J^\circ(x^d)$ are nonzero.  Hence $J^\circ$ admits a normal $J$-fraction,
+and by Section~\ref{sec:algoII} its coefficients $u_j^\circ, v_j^\circ$ are those produced by
+Algorithm \ref{AlgoII}.  By \eqref{eq:detH},
+\begin{equation}\label{eq:Hratio}
+H_{j+1}(J^\circ)\,H_{j-1}(J^\circ)=v_j^\circ\,H_j(J^\circ)^2\qquad(j\ge1).
+\end{equation}
+
+Now let $c_j,\bar u_j,\bar v_j$ be the given elements of $\KK$, and suppose that
+$v_1,\ldots,v_{n-1}$ are nonzero for some $n\ge 1$.  Let
+$\Lambda=\mathbb Z[c_j,\bar u_j,\bar v_j^{\pm1}]$ be the ring generated by the
+indeterminates and the inverses of the $\bar v_j$, and let
+$\varphi:\Lambda\to\KK$ be the homomorphism that sends the
+indeterminates to the given elements.  The algorithm only divides by
+the previous $v_j$; therefore, by induction on $j$, the elements $u^\circ_j$ and
+$v^\circ_j$ $(j\le n)$ belong to the ring
+$\Lambda_n=\Lambda[1/v_1^\circ,\ldots,1/v_{n-1}^\circ]$, the homomorphism $\varphi$ extends to
+$\Lambda_n$, and $\varphi(u_j^\circ)=u_j$, $\varphi(v_j^\circ)=v_j$ for $j\le n$.
+The coefficients of $J^\circ$ belong to $\Lambda$ and are sent by $\varphi$ to those of
+$J$.  Applying $\varphi$ to \eqref{eq:Hratio} we get
+\begin{equation}\label{eq:Hratiospec}
+H_{j+1}(J)\,H_{j-1}(J)=v_j\,H_j(J)^2\qquad(1\le j\le n).
+\end{equation}
+Since $H_0(J)=1$ and $H_1(J)=\bar v_0\neq0$, it follows by induction that
+$H_j(J)\neq0$ for $j\le n$, and that $H_{n+1}(J)=0$ if and only if $v_n=0$.  This proves
+(ii).  If no $v_j$ vanishes, then all Hankel determinants of $J$ are nonzero, so
+$J$ admits a normal $J$-fraction, whose coefficients are produced by the algorithm
+according to Section~\ref{sec:algoII}.  This proves (i).
+\end{proof}
+
+We note for later use that, under the hypothesis $v_1,\ldots,v_{n-1}\neq0$, the
+relation \eqref{eq:pade} for $J^\circ$ is also preserved by $\varphi$: if $A_n/B_n$ is
+the $n$-th convergent formed with the elements $u_1,\ldots,u_n$, $v_0,\ldots,v_{n-1}$ of
+$\KK$, then
+\begin{equation}\label{eq:padespec}
+B_n(x)\,J(x)-A_n(x)=O(x^{2n}).
+\end{equation}
+
+\subsection{Mahler functions}
+Let now $J$ be the infinite product
+\begin{equation}\label{eq:prod}
+J(x)=\prod_{t\ge0}P(x^{d^t}),
+\end{equation}
+which is the unique series with $J(0)=1$ and $J(x)=P(x)J(x^d)$.  We can run
+Algorithm \ref{AlgoII} with $\bar J=J$, that is, with $\bar u_j=u_j$ and
+$\bar v_j=v_j$, starting from $v_0=1$.  Indeed, the initial block first gives
+$u_1=-c_1$, and then only uses $\bar u_1=u_1$; the block of index $k\ge0$ only uses
+$\bar v_{k+1}=v_{k+1}$ and $\bar u_{k+2}=u_{k+2}$, which are already known because
+$k+1\le dk+d-1$ and $k+2\le dk+d$.
+We say that the recurrences are \emph{self-referential}.
+
+\begin{Theorem}\label{thm:mahlerfn}
+Let $\KK$ be any field, $d\ge2$, and let $J$ be the product \eqref{eq:prod}.  Then the
+conclusions {\rm(i)} and {\rm(ii)} of Theorem \ref{thm:crit} hold for the
+$u_j,v_j$ produced by the self-referential recurrences.
+\end{Theorem}
+
+\begin{proof}
+(i) Suppose that no $v_j$ vanishes, and let $J'$ be the normal $J$-fraction with
+coefficients $u_j,v_j$.  Apply Theorem \ref{thm:crit} with $\bar J=J'$: the algorithm
+produces the same $u_j,v_j$, hence $P(x)J'(x^d)=J'(x)$.  Since $J'(0)=v_0=1$, we have
+$J'=J$.
+
+(ii) Let $v_n$ be the first vanishing $v_j$.  Let $\bar J$ be the normal $J$-fraction
+with coefficients $\bar u_j=u_j$ $(1\le j\le n)$, $\bar v_j=v_j$ $(0\le j\le n-1)$ and,
+say, $\bar u_j=0$ $(j>n)$, $\bar v_j=1$ $(j\ge n)$; put $J''(x)=P(x)\bar J(x^d)$.
+By the remark on indices made before the theorem, the computation of
+$u_1,\ldots,u_n$ and $v_0,\ldots,v_n$ only uses values $\bar u_i$ with $i\le n$ and
+$\bar v_i$ with $i\le n-1$.  So Algorithm \ref{AlgoII}, applied to $\bar J$,
+produces the same $u_1,\ldots,u_n$, $v_0,\ldots,v_n$, and Theorem
+\ref{thm:crit} gives $H_j(J'')\neq0$ for $1\le j\le n$ and $H_{n+1}(J'')=0$.  It remains
+to show that $J$ and $J''$ have the same coefficients up to $x^{2n}$.
+
+By \eqref{eq:padespec} for $J''$ and \eqref{eq:pade} for $\bar J$, with the same
+$A_n$ and $B_n$, we have $J''-\bar J=O(x^{2n})$.  Let $\Delta=J-\bar J$.  Then
+$J-J''=P(x)\Delta(x^d)$, and therefore
+$$
+\Delta(x)=P(x)\Delta(x^d)+O(x^{2n}).
+$$
+If the order $s$ of $\Delta$ were less than $2n$, then the order $ds$ of
+$P(x)\Delta(x^d)$ would be equal to $s$, which is impossible, since $s\ge1$.
+Hence $\Delta=O(x^{2n})$ and $J-J''=O(x^{2dn})$, where $2dn\geq 2n+1$.
+\end{proof}
+
+Let $g(x)=x^{-1}J(1/x)\in\KK((x^{-1}))$.  When $J$ is normal, the $J$-fraction
+\eqref{eq:J} becomes, after an equivalence transformation,
+\begin{equation}\label{eq:gCF}
+g(x)=\cFrac{\beta_1}{x+\alpha_1}+\cFrac{\beta_2}{x+\alpha_2}
++\cFrac{\beta_3}{x+\alpha_3}+\cdots,
+\end{equation}
+where $\alpha_j=u_j$ $(j\ge1)$, $\beta_1=1$ and $\beta_{j+1}=-v_j$ $(j\ge1)$.
+This is the continued fraction studied in \cite{Badziahin2019Mahler}.
+By \cite[Prop.~4.3]{Badziahin2019Mahler}, $g$ is badly approximable (rational functions
+being excluded) if and only if all its partial quotients are linear, that is, if
+and only if $J$ is normal.  Theorem \ref{thm:mahlerfn} thus says that $g$ is badly
+approximable if and only if no $\beta_j$ vanishes, and that if $\beta_{n+1}$ is the
+first vanishing one, then the first $n$ partial quotients of $g$ are linear and the
+$(n+1)$-st one is not (or does not exist, when $g$ is rational).  For $d=2,3$ and
+$\KK\subset\mathbb C$ this is
+\cite[Theorem 1.3]{Badziahin2019Mahler}, whose author expected it to be true for any
+field.
+
+Combined with another result of Badziahin, Theorem \ref{thm:mahlerfn} has the following
+arithmetic consequence.  Recall that the irrationality exponent of a real number $\xi$ is
+the supremum of the $\mu$ such that $|\xi-p/q|<q^{-\mu}$ has infinitely many
+rational solutions $p/q$.
+
+\begin{Corollary}\label{coro:irr}
+Let $d\ge2$, let $P\in\QQ[x]$ be of degree less than $d$ with $P(0)=1$, and let $J$ be
+the product \eqref{eq:prod}.  Let $b\ge2$ be an integer such that
+$P(b^{-d^t})\neq0$ for all $t\ge0$.  Then the number
+$$
+J(1/b)=\prod_{t\ge0}P(b^{-d^t})
+$$
+has irrationality exponent $2$ if and only if no $v_j$ produced by the
+self-referential recurrences vanishes.
+\end{Corollary}
+
+\begin{proof}
+We have $J(1/b)=b\,g(b)$, so that $J(1/b)$ and $g(b)$ have the same irrationality
+exponent, and $g(b)\neq0$ by the assumption on $b$.  By
+\cite[Theorem 1.4]{Badziahin2019Mahler}, which is valid for every $d$, the
+irrationality exponent of $g(b)$ is $2$ if and only if $g$ is badly approximable.
+The result follows from Theorem \ref{thm:mahlerfn}, as explained above.
+\end{proof}
+
+When some $v_j$ vanishes, the irrationality exponent can be computed from the degrees of the
+denominators of the convergents of $g$, see \cite{Badziahin2019Spectrum}; when no $v_j$
+vanishes, a finer irrationality measure is given in \cite{Badziahin2020ZMeasure}.
+For $d=3$, congruence conditions on $c_1,c_2$ which imply that no
+$v_j$ vanishes are given in \cite{Badziahin2022Eggins}.
+
+\begin{Remark}\label{rem:tLC}
+Mahler transforms with $\bar J\neq J$ occur naturally in the study of Mahler
+functions.  Let $d=2$, $P(x)=1+cx$, let $g(x)=x^{-1}\prod_{t\ge0}(1+cx^{-2^t})$ and,
+for $n\ge0$, let $h_n(x)\in x^{-1}\KK[[x^{-1}]]$ be the series obtained from
+$x^ng(x)$ by removing its polynomial part.  Since $g(x)=(x+c)\,g(x^2)$, we have
+$$
+h_{2n}(x)=(x+c)\,h_n(x^2),
+$$
+that is, $J(x)=P(x)\bar J(x^2)$ with $h_n(x)=x^{-1}\bar J(1/x)$ and
+$h_{2n}(x)=x^{-1}J(1/x)$.  In this case, and over any field, the recurrences of
+Proposition \ref{Prop:d=2}, together with the fact that the partial quotients
+are linear as long as the numerators do not vanish, are
+due to Badziahin \cite{Badziahin2021tLC} (Theorem 10 of the arXiv version), who used them
+to study the $t$-adic Littlewood conjecture.
+\end{Remark}
+
+\begin{Example}[$d=2$]
+For $J(x)=\prod_{t\ge0}(1+cx^{2^t})$, Proposition \ref{Prop:d=2} with $\bar J=J$ gives
+$u_j=(-1)^jc$, $v_0=1$, $v_1=c-c^2$ and, for $k\ge0$,
+$$
+v_{2k+2}=\frac{v_{k+1}}{v_{2k+1}},\qquad
+v_{2k+3}=-c^2-(-1)^{k}c-v_{2k+2}.
+$$
+Through \eqref{eq:gCF}, this is \cite[Theorem 1.1]{Badziahin2019Mahler}.
+\end{Example}
+
+\begin{Example}[$d=3$]
+For $J(x)=\prod_{t\ge0}(1+c_1x^{3^t}+c_2x^{2\cdot3^t})$, we have $\bar u_1=u_1=-c_1$, and
+the initial values of Proposition \ref{Prop:d=3} become
+\begin{gather*}
+u_1=-c_1,\qquad v_1=c_2-c_1^2,\\
+u_3=-\frac{c_1(c_2-1)}{c_2-c_1^2},\qquad
+u_2=\frac{c_1(2c_2-1-c_1^2)}{c_2-c_1^2},\\
+v_2=-\frac{c_1^2+c_1^4+c_2^3-3c_1^2c_2}{(c_2-c_1^2)^2}.
+\end{gather*}
+Together with the recurrences of Proposition \ref{Prop:d=3} for $\bar J=J$, this
+is \cite[Theorem 1.2]{Badziahin2019Mahler}.
+\end{Example}
+
+% =======================================================
+\section{A transfer theorem and further identities} \label{sec:conj}
+
+The two identities \eqref{eq:Bd1} and \eqref{eq:B2d1}, which drive both
+algorithms, are the cases $m=1$ and $m=2$ of the following theorem.
+
+\begin{Theorem}\label{thm:main}
+For all $m\ge 1$ and $k\ge 0$,
+\begin{equation}\label{eq:conj}
+B_{md-1,\, kd+1} = \bar B_{m-1,\, k+1}(x^d)\, P(x).
+\end{equation}
+\end{Theorem}
+
+Indeed, for $m=1$, \eqref{eq:conj} reads $B_{d-1,kd+1}=P(x)$, which is
+\eqref{eq:Bd1}; for $m=2$ it reads
+$B_{2d-1,kd+1}=\bar B_{1,k+1}(x^d)P(x)=\bar b_{k+2}(x^d)P(x)$, which is
+\eqref{eq:B2d1}.
+
+\subsection{Matrix notation}
+For $n\ge 1$ put
+$$
+M_n=\begin{pmatrix} b_n & 1\\ a_n & 0\end{pmatrix},
+\qquad
+W_n=\begin{pmatrix} A_n & A_{n-1}\\ B_n & B_{n-1}\end{pmatrix}
+\quad (n\ge 0),
+$$
+so that the recurrences \eqref{eq:FracRecA}--\eqref{eq:FracRecB} read
+$W_n=W_{n-1}M_n$ $(n\ge 1)$, and the determinant formula gives
+$\det W_n=(-1)^{n-1}a_1a_2\cdots a_n\neq 0$.
+An easy induction on $\nu$, using the recurrences of the shifted
+convergents, shows that, for $\lambda\ge0$ and $\nu\ge 1$,
+\begin{equation}\label{eq:Mblock}
+W_\lambda^{-1}\,W_{\lambda+\nu}
+= M_{\lambda+1}M_{\lambda+2}\cdots M_{\lambda+\nu}
+=\begin{pmatrix}
+B_{\nu,\lambda} & B_{\nu-1,\lambda}\\[2pt]
+a_{\lambda+1}B_{\nu-1,\lambda+1} & a_{\lambda+1}B_{\nu-2,\lambda+1}
+\end{pmatrix}.
+\end{equation}
+The same notation, with bars, is used for $\bar J$.
+Multiplying \eqref{eq:Mblock} on the left by
+$\left(\begin{smallmatrix} b_\lambda&1\\ 1&0\end{smallmatrix}\right)$
+also yields the classical expression of the shifted numerators in terms of
+shifted denominators,
+\begin{equation}\label{eq:AviaB}
+A_{\nu,\lambda}=b_\lambda\, B_{\nu,\lambda}
++ a_{\lambda+1}\, B_{\nu-1,\lambda+1},
+\end{equation}
+so that every identity on shifted denominators has automatic consequences
+for the numerators.
+
+\subsection{The transfer matrices $D_m$}
+The engine of the proof is the following elaboration of
+Lemma \ref{lem:fund}.
+
+\begin{Lemma}\label{lem:D}
+For $m\ge 0$, the matrix
+\begin{equation}\label{eq:defD}
+D_m := \bar W_m(x^d)^{-1}
+\begin{pmatrix} 1/P(x) & 0\\ 0 & 1\end{pmatrix} W_{md},
+\end{equation}
+with entries in $\KK(x)$, is upper triangular of the form
+$$
+D_m=\begin{pmatrix} 1 & e_m\\ 0 & f_m \end{pmatrix},
+\qquad f_m\neq0.
+$$
+Explicitly, $e_0=0$, $f_0=1/P(x)$ and, for $m\ge1$,
+\begin{equation}\label{eq:Defm}
+e_m=\frac{B_{d-2,\,(m-1)d+1}}{P(x)},
+\qquad
+f_m=\frac{\bar a_{m+1}(x^d)}{a_{md+1}\,P(x)}.
+\end{equation}
+\end{Lemma}
+
+\begin{proof}
+By Lemma \ref{lem:fund}, the first column of
+$\left(\begin{smallmatrix} 1/P&0\\ 0&1\end{smallmatrix}\right)W_{md}$ is
+$\bigl(\bar A_m(x^d), \bar B_m(x^d)\bigr)^{T}$, which is the first column of
+$\bar W_m(x^d)$.  Hence $D_m$ fixes the vector $(1,0)^T$ and has the stated
+upper triangular form, with
+$$
+f_m=\det D_m
+= \frac{\det W_{md}}{P(x)\,\det \bar W_m(x^d)}\neq 0.
+$$
+Rewriting \eqref{eq:defD} as
+$$
+W_{md}=\begin{pmatrix} P(x)&0\\ 0&1\end{pmatrix}
+\bar W_m(x^d)\,D_m
+$$
+and telescoping, we obtain, for all $k\ge0$ and $m\ge1$,
+the \emph{transfer identity}
+\begin{equation}\label{eq:transfer}
+M_{kd+1}M_{kd+2}\cdots M_{(k+m)d}
+= D_k^{-1}\,
+\bigl[\bar M_{k+1}\bar M_{k+2}\cdots \bar M_{k+m}\bigr](x^d)\,
+D_{k+m}.
+\end{equation}
+Now compare the entries of the two sides of \eqref{eq:transfer} for $m=1$,
+computing both matrix products by \eqref{eq:Mblock}.  Since $D_{k+1}$ fixes
+$(1,0)^T$, the first column of $\bar M_{k+1}(x^d)\,D_{k+1}$ is that of
+$\bar M_{k+1}(x^d)$; and the second row of $D_k^{-1}$ is $(0,\, 1/f_k)$.
+The $(2,1)$ entries then give
+$$
+a_{kd+1}\,B_{d-1,\,kd+1}=\frac{\bar a_{k+1}(x^d)}{f_k},
+$$
+and, since $B_{d-1,\,kd+1}=P(x)$ by \eqref{eq:Bd1}, the value of $f_k$
+follows for every $k\ge0$ (for $k=0$ recall $a_1=\bar a_1$).
+The $(2,2)$ entries give
+$$
+a_{kd+1}\,B_{d-2,\,kd+1}
+=\frac{\bar a_{k+1}(x^d)}{f_k}\, e_{k+1}
+= a_{kd+1}\,P(x)\, e_{k+1},
+$$
+whence the value of $e_{k+1}$ for every $k\ge 0$.  Finally $e_0=0$ and
+$f_0=1/P$ follow directly from \eqref{eq:defD} with $m=0$, since
+$W_0=\bar W_0=\left(\begin{smallmatrix} 0&1\\ 1&0\end{smallmatrix}\right)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem \ref{thm:main}]
+Compare the $(2,1)$ entries of the transfer identity \eqref{eq:transfer},
+now for an arbitrary $m\ge1$.  By \eqref{eq:Mblock} and exactly as in the
+proof of Lemma \ref{lem:D},
+$$
+a_{kd+1}\,B_{md-1,\,kd+1}
+= \frac{\bar a_{k+1}(x^d)}{f_k}\,\bar B_{m-1,\,k+1}(x^d)
+= a_{kd+1}\,P(x)\,\bar B_{m-1,\,k+1}(x^d),
+$$
+by the value \eqref{eq:Defm} of $f_k$.  Dividing by $a_{kd+1}$ yields
+\eqref{eq:conj}.
+\end{proof}
+
+\subsection{Closed formulas for the other shifted convergents}
+Comparing the three remaining entries of \eqref{eq:transfer} yields closed
+formulas for the shifted denominators $B_{\nu,\lambda}$ with
+$(\nu,\lambda)\equiv(0,0),\ (-2,1)$ and $(-1,0)$ modulo~$d$.
+
+\begin{Corollary}\label{coro:Bmdkd}
+For all $m\ge 1$ and $k\ge 1$,
+\begin{equation}
+B_{md,\,kd} = \bar B_{m,\,k}(x^d)
+- a_{kd+1}\, B_{d-2,\,(k-1)d+1}\,\bar B_{m-1,\,k+1}(x^d),
+\label{eq:Bmdkd}
+\end{equation}
+while $B_{md,\,0}=\bar B_m(x^d)$ by Lemma \ref{lem:fund}.
+For all $m\ge 1$ and $k\ge 0$,
+\begin{gather}
+B_{md-2,\,kd+1} = B_{d-2,\,(k+m-1)d+1}\,\bar B_{m-1,\,k+1}(x^d)
++ \frac{\bar a_{k+m+1}(x^d)}{a_{(k+m)d+1}}\,\bar B_{m-2,\,k+1}(x^d),
+\label{eq:Bmd2kd1}\\
+B_{md-1,\,kd} = e_{k+m}\, B_{md,\,kd} + f_{k+m}\, B_{(m-1)d,\,kd},
+\label{eq:Bmd1kd}
+\end{gather}
+with $e_j, f_j$ as in \eqref{eq:Defm}.
+\end{Corollary}
+
+\begin{proof}
+With the notation of the proof of Lemma \ref{lem:D}, the second column of
+$[\bar M_{k+1}\cdots\bar M_{k+m}](x^d)\,D_{k+m}$ is the image of the column
+$(e_{k+m}, f_{k+m})^T$, and the first row of $D_k^{-1}$ is
+$(1,\, -e_k/f_k)$, where, by \eqref{eq:Defm},
+$(e_k/f_k)\,\bar a_{k+1}(x^d)= a_{kd+1}\,B_{d-2,\,(k-1)d+1}$ for $k\ge1$.
+The $(1,1)$, $(2,2)$ and $(1,2)$ entries of \eqref{eq:transfer} then give,
+respectively, \eqref{eq:Bmdkd}, \eqref{eq:Bmd2kd1} and \eqref{eq:Bmd1kd};
+for \eqref{eq:Bmd1kd} one recognizes, in the two brackets produced by the
+$(1,2)$ entry, the right-hand sides of \eqref{eq:Bmdkd} for $m$ and $m-1$.
+\end{proof}
+
+Note that \eqref{eq:Bmdkd} with $m=1$ is precisely identity \eqref{eq:II2}
+(with $k$ shifted by one): the transfer identity
+\eqref{eq:transfer} thus subsumes the two identities on which
+Algorithm \ref{AlgoII} is built.
+
+\begin{Corollary}\label{coro:rec}
+Fix $k\ge 0$ and set $F_m := B_{md,\,kd}$.  Then $F_0=1$ and the sequence
+$(F_m)_{m\ge0}$ satisfies the recurrence
+\begin{equation}\label{eq:Frec}
+F_m = \bar b_{k+m}(x^d)\, F_{m-1} + \bar a_{k+m}(x^d)\, F_{m-2}
+\qquad (m\ge 2).
+\end{equation}
+In particular, for $m=2$,
+\begin{equation}\label{eq:B24}
+B_{2d,\,kd}  = \bar a_{k+2}(x^d)  + \bar b_{k+2}(x^d)\,  B_{d,\, kd},
+\end{equation}
+which is the analogue of \cite[Eq.~(6.3)]{Badziahin2019Mahler} already met in
+Remark~\ref{rem:badziahin}.
+\end{Corollary}
+
+\begin{proof}
+For $k=0$ we have $F_m=\bar B_m(x^d)$ by Lemma \ref{lem:fund}, and
+\eqref{eq:Frec} is the recurrence \eqref{eq:FracRecB} for $\bar J$.  For
+$k\ge1$, formula \eqref{eq:Bmdkd} — which also holds for $m=0$, both sides
+being equal to $1$ — writes $F_m$ as a fixed linear combination of the two
+sequences $\bigl(\bar B_{m,\,k}(x^d)\bigr)_m$ and
+$\bigl(\bar B_{m-1,\,k+1}(x^d)\bigr)_m$, and both satisfy \eqref{eq:Frec}
+by the recurrences of the shifted convergents of $\bar J$.
+\end{proof}
+
+For the shifted \emph{numerators}, \eqref{eq:AviaB} with
+$(\nu,\lambda)=(md, kd)$ and Theorem \ref{thm:main} give
+$$
+A_{md,\,kd}= b_{kd}\, B_{md,\,kd}
++ a_{kd+1}\, P(x)\,\bar B_{m-1,\,k+1}(x^d),
+$$
+which, combined with \eqref{eq:Bmdkd}, is a closed formula for
+$A_{md,\,kd}$; note that in general
+$A_{md,\, kd} \neq\bar A_{m,\,k}(x^d)\, P(x)$ for $k\ge1$.
+
+\subsection{Companion identities}
+Two further identities follow from Theorem \ref{thm:main} by \eqref{eq:AtoB} and
+\eqref{eq:BtoAminus}: for $k\ge0$,
+\begin{align*}
+A_{md-2,\, kd+2} &= \bar A_{m-2,\, k+2}(x^d)\, P(x) &&(m\geq 2),\\
+A^-_{md,\, kd} &= \frac{a_{kd+1}}{\bar a_{k+1}(x^d)}\,
+\bar A^-_{m,\, k}(x^d)\, P(x) &&(m\ge1).
+\end{align*}
+For $k=0$ we have $A^-_{md,0}=A_{md}$, $\bar A^-_{m,0}=\bar A_m$ and
+$a_1=\bar a_1$, and the last identity recovers the first half of
+Lemma \ref{lem:fund}.  Moreover,
+\begin{equation}\label{eq:obsA1}
+A_{md+d-1,\,1} =\bar A_{m,\,1}(x^d) \qquad (m\ge0),
+\end{equation}
+\emph{without} the factor $P(x)$.  Indeed, by \eqref{eq:AtoB}
+applied with $\lambda=0$, both to $J$ and to $\bar J$, and by
+Lemma \ref{lem:fund},
+$$
+A_{md+d-1,\,1} = B_{(m+1)d,\,0}=\bar B_{m+1}(x^d) = \bar A_{m,\,1}(x^d).
+$$
+
+% =======================================================
+\section{The monic normalization and a combinatorial model} \label{sec:monic}
+
+In this section we translate Algorithm \ref{AlgoII} into the \emph{monic}
+normalization of continued fractions, which is the one used by Badziahin
+\cite{Badziahin2019Mahler} over $\KK((x^{-1}))$.  In this normalization the
+polynomials $S_m, T_m$ of Section \ref{sec:algoII} become monic, and their
+terms acquire a combinatorial model.
+
+\subsection{The monic normalization}\label{ssec:monic}
+Substituting $x\mapsto 1/x$ in the $J$-fraction \eqref{eq:J} and applying an
+equivalence transformation, we obtain the continued fraction with monic
+partial quotients
+\begin{equation}\label{eq:monicCF}
+J(1/x)=
+	\cFrac{v_0\, x }{ x+\alpha_1}
+	+ \cFrac{\beta_2 }{ x+\alpha_2}
+	+ \cFrac{\beta_3 }{ x+\alpha_3}
+	+ \cdots
+	\qquad\in \KK((x^{-1})),
+\end{equation}
+where the dictionary between the two normalizations is
+\begin{equation}\label{eq:dict}
+\alpha_j=u_j \quad (j\ge1), \qquad \beta_j=-v_{j-1} \quad (j\ge2).
+\end{equation}
+Accordingly, every polynomial identity of the previous sections has a monic
+counterpart obtained by reversing the coefficients: a polynomial $B(x)$ of
+degree $\le m$ with $B(0)=1$ corresponds to the monic polynomial
+$x^mB(1/x)$ of degree $m$.  In particular the multiplier $P(x)$ of
+\eqref{eq:P} corresponds to its reciprocal polynomial
+$$
+P^*_d(x)=x^{d-1}P(1/x)=x^{d-1}+c_1x^{d-2} +\cdots  +c_{d-1}.
+$$
+For the series $\bar J$ we use the same dictionary, with bars:
+$\bar\alpha_j=\bar u_j$ and $\bar\beta_j=-\bar v_{j-1}$.  In the Mahler-function
+case of Section~\ref{sec:crit} the two series coincide and the bars can be dropped.
+In the rest of this section we use the letters
+\begin{equation}\label{eq:lettersS}
+A_i=x+\alpha_{dk+i},\qquad
+B_i=\beta_{dk+i},\qquad
+X_i=x+\alpha_{dk+d+i},\qquad
+Y_i=\beta_{dk+d+i},
+\end{equation}
+so that, exactly as in Algorithm \ref{AlgoII}, the $A_i, B_i$ (and
+$\bar\alpha_{k+j}, \bar\beta_{k+j}$) are known parameters while the $X_i, Y_i$ are the
+unknowns of the current block.  (These letters should not be confused with the
+convergents $A_n,B_n$, which do not occur in this section, except for the shifted
+denominators $B_{\nu,\lambda}$ with two indices.)
+
+In this normalization the polynomials of Algorithm \ref{AlgoII} read as
+follows.  The $S_m(x)$ $(0\le m\le d-2)$ are the monic polynomials
+\begin{align}
+S_0(x)&=1, \qquad
+S_1(x)= x+\alpha_{dk+d-1}, \notag\\
+S_m(x)&= (x+\alpha_{dk+d-m})\, S_{m-1}(x) + \beta_{dk+d-m+1}\, S_{m-2}(x)
+\qquad (m\geq 2), \label{eq:Smonic}
+\end{align}
+and the descending family $T_m(x)$ is initialized by
+\begin{equation}\label{eq:Tmonic}
+\begin{gathered}
+\beta_{dk+d+1} = (-1)^{d+1}\frac{\bar\beta_{k+2}}{ \prod_{j=2}^d{\beta_{dk+j}}},
+\\
+	T_d(x)= x^d + \bar\alpha_{k+2} - \beta_{dk+d+1}\, S_{d-2}(x), \qquad
+T_{d-1}(x)=P^*_d(x),
+\end{gathered}
+\end{equation}
+and satisfies
+\begin{equation}\label{eq:Tmonicrec}
+T_m(x)=(x+\alpha_{dk+2d-m+1})\, T_{m-1}(x) + \beta_{dk+2d-m+2}\, T_{m-2}(x).
+\end{equation}
+Algorithm \ref{AlgoII} becomes: for $m=d,d-1,\ldots, 3,2$, use
+\eqref{eq:Tmonicrec} to determine
+(1) $\alpha_{dk+2d-m+1}$, by comparing the coefficients of $x^{m-1}$;
+(2) $\beta_{dk+2d-m+2}$, by comparing the coefficients of $x^{m-2}$;
+(3) $T_{m-2}(x)$;
+and when $T_1(x)$ is reached, let $\alpha_{dk+2d} = T_1(0)$.
+By \eqref{eq:dict}, its outputs coincide with those of
+Section \ref{sec:algoII}; compare Appendices \ref{app:progII} and
+\ref{app:progIII}.
+
+\subsection{Cyclic combinations}\label{ssec:cyclic}
+We now describe a combinatorial model for each term of $S_m(x)$, and more
+generally for the (monic) shifted convergent denominators.
+
+Consider the interval
+$I_\ell=(0, 1, 2, 3, \ldots, \ell-2, \ell-1)$.
+A \emph{cyclic combination} $C$ is a way of marking some integers
+in $I_\ell$ such that
+(i) no two consecutive integers are marked, and
+(ii) the last integer $\ell-1$ is not marked.
+The marked integers are represented by the symbol ``$|$''.
+For example, for $\ell=10$, the following diagram is a cyclic combination:
+$$
+C=
+\begin{pmatrix}
+	0 & 1 &2&3&4&5&6&7&8 &9\\
+	 &  &|&&|&&&&|&
+\end{pmatrix}\!.
+$$
+The symbols ``$|$'' split the interval $I_\ell$ into several small intervals;
+the beginning and ending intervals are joined into a single interval,
+cyclically.  In each small interval we write one $Y$ followed by a (possibly
+empty) run of $X$'s, so that each small interval looks like $|YX^r|$
+$(r\geq 0)$:
+$$
+C=
+\begin{pmatrix}
+	0 & 1 &2&3&4&5&6&7&8 &9\\
+	X & X &|&Y&|&Y&X&X&|&Y
+\end{pmatrix}\!.
+$$
+If no integer is marked, we write $X$ under each integer.
+The \emph{weight} of $C$ is the product of all the indexed letters;
+in the example,
+$$
+\mathrm{Wt}(C) = X_0 X_1 Y_3 Y_5 X_6 X_7 Y_9.
+$$
+
+\begin{Definition}\label{def:Phi}
+The function $\Phi(\ell)=\Phi(\ell;\mathbf{X},\mathbf{Y})$ is the weighted
+generating function for the cyclic combinations of $I_\ell$:
+$$
+\Phi(\ell)=\sum_{C} \mathrm{Wt}(C).
+$$
+We also write $\Phi_s(\ell)$ for the same generating polynomial with all
+indices shifted by $s$ (replace each $X_i$ by $X_{i+s}$ and each $Y_i$ by
+$Y_{i+s}$), and $\Phi_s(\ell;\mathbf{A},\mathbf{B})$ when the letters
+$(X,Y)$ are replaced by $(A,B)$.
+\end{Definition}
+
+\begin{Example}
+For $\ell=3$ the cyclic combinations are
+$$
+\begin{pmatrix} 0&1&2\\ X&X&X\end{pmatrix}\!,\qquad
+\begin{pmatrix} 0&1&2\\ |&Y&X\end{pmatrix}\!,\qquad
+\begin{pmatrix} 0&1&2\\ X&|&Y\end{pmatrix}\!,
+$$
+so that
+$\Phi(3)=X_0X_1X_2 + Y_1X_2 + X_0 Y_2$.
+For $\ell=4$,
+$$
+\Phi(4)=X_0X_1X_2X_3 + Y_1X_2X_3 + X_0 Y_2 X_3 + X_0 X_1 Y_3 + Y_1Y_3.
+$$
+Also $\Phi(0)=1$, $\Phi(1)=X_0$ and $\Phi(2)=X_0X_1 + Y_1$.
+\end{Example}
+
+Deleting the first integer of $I_\ell$, according to whether it is unmarked
+(letter $X_s$) or marked (the next integer then carries $Y_{s+1}$), gives the
+recurrence
+\begin{equation}\label{eq:Phirec}
+\Phi_s(\ell) = X_s\,\Phi_{s+1}(\ell-1) + Y_{s+1}\,\Phi_{s+2}(\ell-2).
+\end{equation}
+
+\begin{Theorem}\label{thm:Smodel}
+With the letters \eqref{eq:lettersS} we have, for $0\le m\le d-2$,
+\begin{equation}\label{eq:EB}
+S_{m}(x)=\Phi_{d-m}(m;\, \mathbf{A}, \mathbf{B}).
+\end{equation}
+\end{Theorem}
+
+\begin{proof}
+Both sides satisfy the same recurrence: \eqref{eq:Smonic} for the left-hand
+side, and \eqref{eq:Phirec} with $s=d-m$, $\ell=m$ for the right-hand side;
+the initial cases $m=0,1$ are immediate.
+\end{proof}
+
+\begin{Remark}
+$\Phi(\ell)$ is a version of the classical \emph{continuant} polynomial
+(see \cite[\S6.7]{Graham1994KP} and \cite{Perron1954I}): the
+cyclic combinations of $I_\ell$ are in bijection with the tilings of a row of
+$\ell$ cells by monominoes (weight $X_i$) and dominoes on $(i,i+1)$
+(weight $Y_{i+1}$).  Consequently every shifted convergent denominator
+$B_{\nu,\lambda}$ of Section \ref{sec:cfrac} admits the expansion
+$\Phi(\nu)$ in suitable letters.
+For example, for $d=8$,
+\begin{align*}
+S_6=\Phi_2(6;\mathbf A,\mathbf B)
+&=A_2A_3A_4A_5A_6A_7 + A_4A_5A_6A_7B_3 + A_2A_5A_6A_7B_4 \\
+&\quad + A_2A_3A_6A_7B_5 + A_2A_3A_4A_7B_6 + A_2A_3A_4A_5B_7 \\
+&\quad + A_6A_7B_3B_5 + A_4A_7B_3B_6 + A_2A_7B_4B_6 \\
+&\quad + A_4A_5B_3B_7 + A_2A_5B_4B_7 + A_2A_3B_5B_7 + B_3B_5B_7.
+\end{align*}
+\end{Remark}
+
+\subsection{The relations as one closed system}\label{ssec:system}
+Using the combinatorial model, the complete set of relations that determines
+the unknowns $X_1,\ldots,X_d$, $Y_1,\ldots,Y_d$ of a block can be written as
+a single closed system.
+
+\begin{Proposition}\label{prop:system}
+With the letters \eqref{eq:lettersS}, the unknowns $X_i, Y_i$ satisfy
+\begin{align}
+	X_1&=x-c_1;  \label{eq:sys1}\\
+B_2B_3\cdots B_{d}\, Y_1 &= (-1)^{d+1}\bar\beta_{k+2}; \label{eq:sys2}\\
+\Phi_2(d-1;\, \mathbf{X}, \mathbf{Y}) &= P^*_d(x); \label{eq:sys3}\\
+ Y_2\, \Phi_3(d-2;\, \mathbf{X},\mathbf{Y}) + Y_1\,\Phi_2(d-2;\, \mathbf{A},\mathbf{B})
+ &= x^d + \bar\alpha_{k+2} - (x-c_1)\,P^*_d(x). \label{eq:sys4}
+\end{align}
+\end{Proposition}
+
+\begin{proof}
+\eqref{eq:sys2} is the monic form of \eqref{eq:vprod} (see
+\eqref{eq:Tmonic}).
+\eqref{eq:sys3} is the monic form of \eqref{eq:II1} for the next block
+(index $k+1$): the polynomial $B_{d-1,\,(k+1)d+1}$ has partial quotients
+$X_2,\ldots,X_d$ and numerators $Y_3,\ldots,Y_d$, so its continuant expansion
+is $\Phi_2(d-1;\mathbf X,\mathbf Y)$, and it equals the reversal
+$P^*_d$ of $P$.
+\eqref{eq:sys1} is the first step of Algorithm \ref{AlgoII}
+($u_{dk+d+1}=-c_1$, obtained by comparing the coefficients of $x^{d-1}$ in
+$T_d=X_1T_{d-1}+Y_2T_{d-2}$).
+Finally, \eqref{eq:sys4} is the instance $m=d$ of \eqref{eq:Tmonicrec}:
+by \eqref{eq:Tmonic}, Theorem \ref{thm:Smodel}
+($S_{d-2}=\Phi_2(d-2;\mathbf A,\mathbf B)$), the continuant expansion
+$T_{d-2}=B_{d-2,\,dk+d+2}=\Phi_3(d-2;\mathbf X,\mathbf Y)$ and
+\eqref{eq:sys1},
+\begin{equation*}
+x^d + \bar\alpha_{k+2} - Y_1\,\Phi_2(d-2;\mathbf A,\mathbf B)
+= T_d
+= (x-c_1)\, P^*_d(x) + Y_2\, \Phi_3(d-2;\mathbf X,\mathbf Y).
+\qedhere
+\end{equation*}
+\end{proof}
+
+Counting equations, \eqref{eq:sys1} and \eqref{eq:sys2} each give one scalar
+relation, while \eqref{eq:sys3} and \eqref{eq:sys4} each give $d-1$
+(both sides of \eqref{eq:sys3} are monic of degree $d-1$, and both sides of
+\eqref{eq:sys4} have degree $\le d-2$): in total $2d$ equations for the $2d$
+unknowns, in agreement with Algorithm \ref{AlgoII}.
+The system \eqref{eq:sys1}--\eqref{eq:sys4} is the monic, continuant form of
+the relations of Proposition \ref{PropI}, on which both algorithms are based.
+
+\begin{Example}[$d=2$]
+The system becomes
+\begin{gather*}
+X_1=x-c_1;\qquad
+B_2 Y_1 =- \bar\beta_{k+2};\\
+X_2 = x+c_1;\qquad
+ Y_2 + Y_1   = x^2 + \bar\alpha_{k+2} - (x-c_1)(x+c_1),
+\end{gather*}
+that is, in full notation,
+\begin{gather*}
+	\alpha_{2k+3}=-c_1;\qquad
+\beta_{2k+2}\, \beta_{2k+3} =- \bar\beta_{k+2};\\
+\alpha_{2k+4} = c_1;\qquad
+ \beta_{2k+4} + \beta_{2k+3}   = \bar\alpha_{k+2} +c_1^2.
+\end{gather*}
+\end{Example}
+
+\begin{Example}[$d=3$]
+The system becomes
+\begin{align*}
+	X_1&=x-c_1;\\
+B_2 B_3Y_1 &= \bar\beta_{k+2};\\
+X_2X_3+Y_3 &= x^2+c_1x+c_2;\\
+ Y_2 X_3 + Y_1 A_2  &= x^3 + \bar\alpha_{k+2} - (x-c_1)(x^2+c_1x+c_2)\\
+ &= (c_1^2-c_2)x+c_1c_2+\bar\alpha_{k+2}.
+\end{align*}
+\end{Example}
+
+\begin{Remark}\label{rem:casoratian}
+For $0\le m\le d$ let
+$$
+K_m^0= \Phi_{1}(m;\mathbf A,\mathbf B), \qquad
+K_m^1= B_{1}\,\Phi_{2}(m-1;\mathbf A,\mathbf B)\quad(m\ge1), \qquad K_0^1=0,
+$$
+so that $K^1_m/K^0_m$ is the $m$-th convergent of the continued fraction
+$\cFrac{B_1}{A_1}+\cFrac{B_2}{A_2}+\cdots$\,; both families satisfy the
+three-term recurrence $K_m=A_m\,K_{m-1}+B_m\,K_{m-2}$.  The determinant
+formula for this continued fraction then reads
+$$
+K_d^1\, K_{d-1}^0 - K_{d-1}^1\,  K_d^0 = (-1)^{d-1}\, B_1B_2\cdots B_d,
+$$
+as follows by induction from $K_1^1K_0^0-K_0^1K_1^0=B_1$ and
+$$
+K_m^1K_{m-1}^0-K_{m-1}^1K_m^0
+=-B_m\,\bigl(K_{m-1}^1K_{m-2}^0-K_{m-2}^1K_{m-1}^0\bigr).
+$$
+This is the monic form of \eqref{eq:detshift}, multiplied by $-B_1$, with $s=dk$.
+Moreover, by Theorem \ref{thm:Smodel}, $S_{d-2}=\Phi_2(d-2;\mathbf A,
+\mathbf B)$ is the polynomial $K_{d-2}^0$ computed on the shifted letters
+$A_2,\ldots,A_{d-1}$, $B_3,\ldots,B_{d-1}$, i.e., on the letters of indices
+$dk+2,\ldots,dk+d-1$.
+\end{Remark}
+
+% =======================================================
+\section{Concluding remarks} \label{sec:conclusion}
+
+\subsection{Why two algorithms?}
+Both algorithms start from the relations of Proposition \ref{PropI}.
+Algorithm \ref{AlgoI} expands them into a system of polynomial equations and then
+\emph{solves} it; since the system is not linear, the greedy elimination is a
+heuristic, and for a given $d$ one has to run it to know whether it succeeds.
+Algorithm \ref{AlgoII} produces the solution \emph{directly}: it is an
+explicit elimination which provably terminates for every $d$.  On the other
+hand, Algorithm \ref{AlgoI} requires no preparation, and its equations are exactly the
+relations obtained from the $d$-contraction; they may be of independent
+interest.
+
+\subsection{Open problems}
+(1) Prove that the greedy elimination of Algorithm \ref{AlgoI} succeeds for
+every $d$.
+
+(2) Lemma \ref{lem:generic} shows that $P(x)\bar J(x^d)$ admits a normal $J$-fraction
+when $P$ and $\bar J$ are generic.  Is this also true for the product
+$\prod_{t\ge0}P(x^{d^t})$ when $P$ is generic?  In characteristic $0$ this was proved by
+Badziahin \cite[Lemma 4.4]{Badziahin2019Mahler} for $d$ prime, and he announced the case
+of prime powers.  By
+Theorem \ref{thm:mahlerfn}, the question is whether the $v_j$ produced by the
+self-referential recurrences are all nonzero as rational functions of
+$c_1,\ldots,c_{d-1}$.
+
+(3) Compute the expansion of $J$ in the degenerate cases, that is, beyond the first
+vanishing $v_n$, by means of Hankel continued fractions \cite{Han2016Adv}.
+
+\subsection*{Acknowledgments}
+The author thanks Dmitry Badziahin, Yann Bugeaud, Zhi-Xiong Wen and Wen Wu
+for valuable discussions.
+
+\subsection*{Use of AI}
+Algorithms \ref{AlgoI} and \ref{AlgoII}, their programs (Appendices~\ref{app:progI}--\ref{app:progIII}), the
+combinatorial model of Section~\ref{sec:monic} and the statement of Theorem~\ref{thm:main}, as a conjecture, come from
+unpublished notes of the author (2017 and 2021).  The AI assistant Claude (Anthropic) was used extensively, under
+the author's direction: to assemble these notes into the present paper, to find and to write first versions of
+the proofs of Theorem~\ref{thm:main} and of the results of Section~\ref{sec:crit}, to check the formulas by
+computer, and to edit the text.
+
+% =======================================================
+\appendix
+
+\section{Program for Algorithm I}\label{app:progI}
+
+The following Sage program ({\tt n4algoI\_small.sage}) realizes
+Algorithm \ref{AlgoI}.
+In the output, {\tt uj} stands for $u_{dk+j}$, {\tt vj} for $v_{dk+j}$,
+{\tt baru2} for $\bar u_{k+2}$ and {\tt barv1} for $\bar v_{k+1}$.
+
+{\footnotesize
+\begin{verbatim}
+# Algorithm I, by contraction only.
+
+var('x')
+d=3
+for z in "cuv": exec("S%s=[var('%s'+str(i)) for i in range(2*d+2)]"%(z,z))
+Sa =[0, Sv[0]]+[-j*x^2 for j in Sv[1:]]
+Sb =[1+j*x for j in Su]
+baru2=var('baru2')
+barb2=1+baru2*x^d
+barv1=var('barv1')
+bara2=-barv1*x^(2*d)
+
+def Va(eq): return([j for j in eq.variables() if j not in Sc and j!= baru2])
+
+def var_val(v):
+  for j in range(len(Su)):
+    if v==Su[j]: return(2*j)
+  for j in range(len(Sv)):
+    if v==Sv[j]: return(2*j+1)
+
+def B(Sa,Sb,m,k):
+  if m==-1: return 0
+  if m==0: return 1
+  return expand((Sb[m+k]*B(Sa,Sb,m-1,k) + Sa[m+k]*B(Sa,Sb,m-2,k)))
+
+Px=1+sum([Sc[j]* x^j for j in range(1,d)])
+dif0=bara2 - (-1)^(d-1) *prod([Sa[j]  for j in range(2, d+2)  ])
+dif1=B(Sa,Sb, d-1,d+1) -  Px
+dif2=B(Sa,Sb, d,d)  + Sa[d+1] * B(Sa,Sb, d-2,1)-barb2
+print("d=",d, "  P(x)=", Px)
+EQS=[]
+for df in [dif0, dif1, dif2]:
+  for cf in expand(df).list(x): EQS.append(cf)
+EQS=[eq for eq in EQS if eq!=0]
+EQS=[eq.normalize() for eq in EQS]
+for eq in EQS: print(eq, " = 0")
+
+for lp in range(2*d+2):
+  if len(EQS)==0: break
+  v=[len(Va(eq)) for eq in EQS]
+  j=v.index(min(v))
+  eq=EQS[j]
+  del EQS[j]
+  V=Va(eq)
+  h=[var_val(j) for j in V]
+  R=solve(eq, V[h.index(max(h))])[0]
+  print(R.lhs(), "=", R.rhs())
+  EQS=[eq.subs(R).normalize() for eq in EQS]
+\end{verbatim}
+}
+
+\noindent
+Output for $d=2$ and $d=3$:
+
+{\footnotesize
+\begin{verbatim}
+d= 2   P(x)= c1*x + 1
+
+v1*v2 - barv1  = 0
+-c1 + u4  = 0
+u3 + u4  = 0
+u3*u4 - baru2 - v2 - v3  = 0
+
+u4 = c1
+u3 = -c1
+v3 = -c1^2 - baru2 - v2
+v2 = barv1/v1
+
+d= 3   P(x)= c2*x^2 + c1*x + 1
+
+v1*v2*v3 - barv1  = 0
+-c1 + u5 + u6  = 0
+u5*u6 - c2 - v5  = 0
+u4 + u5 + u6  = 0
+u4*u5 + u4*u6 + u5*u6 - v3 - v4 - v5  = 0
+u4*u5*u6 - u2*v3 - u6*v4 - u4*v5 - baru2  = 0
+
+u6 = c1 - u5
+u4 = -c1
+v5 = c1*u5 - u5^2 - c2
+v4 = -c1^2 + c2 - v3
+u5 = (c1^3 - 2*c1*c2 + (c1 - u2)*v3 - baru2)/(c1^2 - c2 + v3)
+v3 = barv1/(v1*v2)
+\end{verbatim}
+}
+
+\section{Program for Algorithm II}\label{app:progII}
+
+The following Sage program ({\tt n2algoII\_small.sage}) realizes
+Algorithm \ref{AlgoII}.
+In the output, {\tt u3k4} stands for $u_{3k+4}$, {\tt barvk1} for
+$\bar v_{k+1}$, {\tt baruk2} for $\bar u_{k+2}$, etc.;
+for $d=4$, {\tt U} and {\tt V} abbreviate {\tt u4k} and {\tt v4k}.
+
+{\footnotesize
+\begin{verbatim}
+var('x')
+d=3
+NM=['c','baruk','barvk','u%dk'%(d),'v%dk'%(d),'u%dk'%(d),'v%dk'%(d)]
+for s in range(7):
+  h=d if s>=5 else 0
+  exec("S%s=[var('%s'+str(%d+i)) for i in range(d+1)]"%('cuvUVXY'[s],NM[s],h))
+
+def cf(f,m): return expand(f.normalize()).coefficient(x,m)
+def S(m):
+  if m==0: return 1
+  if m==1: return 1+SU[d-1]*x
+  return (1+SU[d-m]*x)*S(m-1) - SV[d-m]*x^2*S(m-2)
+
+H=1+Su[2]*x^d+SY[0]*x^2*S(d-2)
+G=1+sum([Sc[j]* x^j for j in range(1,d)])
+print("d=", d, ";  P(x)=", G)
+print(SY[0],"=", Sv[1]/(prod([SV[j] for j in range(1,d)])))
+for j in range(d-1):
+  if d-j==2:
+    print(SX[d], "=", factor(cf(G,1)))
+    G=1+SX[d]*x
+  print(SX[j+1], '=', cf(H,1)-cf(G,1))
+  print(SY[j+1], '=', cf(G,2)+SX[j+1]*cf(G,1) - cf(H,2))
+  FF=expand((1+ SX[j+1]*x)*G-H).list(x)[3:]
+  H, G=G, 1+sum([FF[z]*x^(z+1)  for z in range(len(FF))])/SY[j+1]
+\end{verbatim}
+}
+
+\noindent
+Output for $d=2,3,4$:
+
+{\footnotesize
+\begin{verbatim}
+d= 2 ;  P(x)= c1*x + 1
+v2k2 = barvk1/v2k1
+u2k4 = c1
+u2k3 = -u2k4
+v2k3 = u2k3*u2k4 - baruk2 - v2k2
+
+d= 3 ;  P(x)= c2*x^2 + c1*x + 1
+v3k3 = barvk1/(v3k1*v3k2)
+u3k4 = -c1
+v3k4 = c1*u3k4 + c2 - v3k3
+u3k6 = (c2*u3k4 - u3k2*v3k3 - baruk2)/v3k4
+u3k5 = c1 - u3k6
+v3k5 = u3k5*u3k6 - c2
+
+d= 4 ;  P(x)= c3*x^3 + c2*x^2 + c1*x + 1
+V4 = barvk1/(V1*V2*V3)
+U5 = -c1
+V5 = c1*U5 + c2 - V4
+U6 = c1 - c2*U5/V5 + U2*V4/V5 + U3*V4/V5 - c3/V5
+V6 = U6*(c2*U5/V5 - U2*V4/V5 - U3*V4/V5 + c3/V5)
+      - U2*U3*V4/V5 - c2 + c3*U5/V5 + V2*V4/V5 - baruk2/V5
+U8 = -(U2*U3*U6*V4 - c3*U5*U6 - U6*V2*V4 + baruk2*U6 + c3*V5)/(V5*V6)
+U7 = -U8 + c2*U5/V5 - U2*V4/V5 - U3*V4/V5 + c3/V5
+V7 = U7*U8 + U2*U3*V4/V5 - c3*U5/V5 - V2*V4/V5 + baruk2/V5
+\end{verbatim}
+}
+
+\section{Program for Algorithm II, monic normalization}\label{app:progIII}
+
+The following Sage program ({\tt n3algoII\_monic.sage}) realizes Algorithm \ref{AlgoII} in the monic
+normalization of Section \ref{sec:monic}.
+The output uses the short-name notation
+\begin{gather*}
+{\tt ai}=\bar\alpha_{k+i},\qquad
+{\tt bi}=\bar\beta_{k+i},\qquad
+{\tt Ai}=\alpha_{dk+i},\\
+{\tt Bi}=\beta_{dk+i},\qquad
+{\tt Xi}=\alpha_{dk+d+i},\qquad
+{\tt Yi}=\beta_{dk+d+i},
+\end{gather*}
+and {\tt ui} stands for the coefficient $c_i$ of $P^*_d$; recall from
+\eqref{eq:dict} that $\bar\alpha_{k+2}=\bar u_{k+2}$ and
+$\bar\beta_{k+2}=-\bar v_{k+1}$.
+
+{\footnotesize
+\begin{verbatim}
+var('x')
+d=3
+SM="uabABXY"
+for z in SM: exec("V%s=[var('%s'+str(i)) for i in range(d+1)]"%(z,z))
+
+def S(m):
+  if m==0: return 1
+  if m==1: return x+VA[d-1]
+  return (x+VA[d-m])*S(m-1) + VB[d-m+1]*S(m-2)
+
+def cf(f,m): return expand(f).coefficient(x,m)
+
+H=x^d+Va[2]-VY[1]*S(d-2)
+G=x^(d-1)+sum([Vu[j]* x^(d-1-j) for j in range(1,d)]) # = P^*(x)
+print("d=", d, ";  P*(x)=", G)
+print(VY[1],"=",(-1)^(d+1)*Vb[2]/(prod([VB[j] for j in range(2,d+1)])))
+for j in range(d-1):  # m=d-j,  d-m=j
+  m=d-j
+  if m==2:
+    print(VX[d], "=", cf(G,0))
+    G=x+VX[d]
+  print(VX[j+1], '=', cf(H,m-1)-cf(G,m-2))
+  print(VY[j+2], '=', cf(H,m-2)-cf(G,m-3)-VX[j+1]*cf(G,m-2))
+  FF=expand(H-(x+ VX[j+1])*G).list(x)[:m-2]
+  H=G
+  G=sum([FF[z]*x^z  for z in range(len(FF))])/VY[j+2] + x^(m-2)
+\end{verbatim}
+}
+
+\noindent
+Output for $d=2,3,4$:
+
+{\footnotesize
+\begin{verbatim}
+d= 2 ;  P*(x)= u1 + x
+Y1 = -b2/B2
+X2 = u1
+X1 = -X2
+Y2 = -X1*X2 - Y1 + a2
+
+d= 3 ;  P*(x)= u1*x + x^2 + u2
+Y1 = b2/(B2*B3)
+X1 = -u1
+Y2 = -X1*u1 - Y1 - u2
+X3 = -A2*Y1/Y2 - X1*u2/Y2 + a2/Y2
+X2 = -X3 + u1
+Y3 = -X2*X3 + u2
+
+d= 4 ;  P*(x)= u1*x^2 + x^3 + u2*x + u3
+Y1 = -b2/(B2*B3*B4)
+X1 = -u1
+Y2 = -X1*u1 - Y1 - u2
+X2 = A2*Y1/Y2 + A3*Y1/Y2 + u1 + X1*u2/Y2 + u3/Y2
+Y3 = X2*(A2*Y1/Y2 + A3*Y1/Y2 + X1*u2/Y2 + u3/Y2) + A2*A3*Y1/Y2
+     + B3*Y1/Y2 + u2 + X1*u3/Y2 - a2/Y2
+X4 = A2*A3*X2*Y1/(Y2*Y3) + B3*X2*Y1/(Y2*Y3) + X1*X2*u3/(Y2*Y3)
+     - X2*a2/(Y2*Y3) + u3/Y3
+X3 = -X4 - A2*Y1/Y2 - A3*Y1/Y2 - X1*u2/Y2 - u3/Y2
+Y4 = -X3*X4 - A2*A3*Y1/Y2 - B3*Y1/Y2 - X1*u3/Y2 + a2/Y2
+\end{verbatim}
+}
+
+Comparing the outputs for $d=3$ of Appendices \ref{app:progII} and
+\ref{app:progIII} through the dictionary \eqref{eq:dict}, the six lines match
+one by one.
+
+% =======================================================
+\begin{thebibliography}{99}
+
+\bibitem{Allouche1998APWW}
+J.-P.~Allouche, J.~Peyri\`ere, Z.-X.~Wen and Z.-Y.~Wen,
+\emph{Hankel determinants of the Thue--Morse sequence},
+Ann.\ Inst.\ Fourier (Grenoble) \textbf{48} (1998), no.~1, 1--27.
+
+\bibitem{Bacher2006}
+R.~Bacher,
+\emph{La suite de Thue--Morse et la cat\'egorie $\mathbf{Rec}$},
+C.\ R.\ Math.\ Acad.\ Sci.\ Paris \textbf{342} (2006), no.~3, 161--164.
+
+\bibitem{Badziahin2019Mahler}
+D.~Badziahin,
+\emph{Continued fractions of certain Mahler functions},
+Acta Arith.\ \textbf{188} (2019), no.~1, 53--81.
+
+\bibitem{Badziahin2019Spectrum}
+D.~Badziahin,
+\emph{On the spectrum of irrationality exponents of Mahler numbers},
+J. Th\'eor.\ Nombres Bordeaux \textbf{31} (2019), no.~2, 431--453.
+
+\bibitem{Badziahin2021tLC}
+D.~Badziahin,
+\emph{On $t$-adic Littlewood conjecture for certain infinite products},
+Proc.\ Amer.\ Math.\ Soc.\ \textbf{149} (2021), no.~11, 4527--4540;
+arXiv:2001.01422.
+
+\bibitem{Badziahin2022Eggins}
+D.~Badziahin and C.~Eggins,
+\emph{Badly approximable infinite products of quadratic polynomials},
+preprint (2022), arXiv:2211.05915.
+
+\bibitem{Badziahin2015Z}
+D.~Badziahin and E.~Zorin,
+\emph{Thue--Morse constant is not badly approximable},
+Int. Math. Res. Not. IMRN (2015), no.~19, 9618--9637.
+
+\bibitem{Badziahin2020Z}
+D.~Badziahin and E.~Zorin,
+\emph{On generalized Thue--Morse functions and their values},
+J. Aust. Math. Soc.\ \textbf{108} (2020), no.~2, 177--201.
+
+\bibitem{Badziahin2020ZMeasure}
+D.~Badziahin and E.~Zorin,
+\emph{On the irrationality measure of the Thue--Morse constant},
+Math.\ Proc.\ Cambridge Philos.\ Soc.\ \textbf{168} (2020), no.~3, 455--472.
+
+\bibitem{Barry2009}
+P.~Barry,
+\emph{Continued fractions and transformations of integer sequences},
+J. Integer Seq.\ \textbf{12} (2009), no.~7, Article 09.7.6, 37~pp.
+
+\bibitem{Bugeaud2011}
+Y.~Bugeaud,
+\emph{On the rational approximation to the Thue--Morse--Mahler numbers},
+Ann.\ Inst.\ Fourier (Grenoble) \textbf{61} (2011), no.~5, 2065--2076.
+
+\bibitem{Flajolet1980}
+P.~Flajolet,
+\emph{Combinatorial aspects of continued fractions},
+Discrete Math.\ \textbf{32} (1980), no.~2, 125--161.
+
+\bibitem{Fokkink2017}
+R.~J.~Fokkink, C.~Kraaikamp and J.~Shallit,
+\emph{Hankel matrices for the period-doubling sequence},
+Indag.\ Math.\ (N.S.) \textbf{28} (2017), no.~1, 108--119.
+
+\bibitem{Graham1994KP}
+R.~L.~Graham, D.~E.~Knuth and O.~Patashnik,
+\emph{Concrete Mathematics: A Foundation for Computer Science},
+2nd~ed., Addison-Wesley, Reading, MA, 1994.
+
+\bibitem{Guo2014GWW}
+Y.-J.~Guo, Z.-X.~Wen and W.~Wu,
+\emph{On the irrationality exponent of the regular paperfolding numbers},
+Linear Algebra Appl.\ \textbf{446} (2014), 237--264.
+
+\bibitem{Han2015Wu}
+G.-N.~Han and W.~Wu,
+\emph{Evaluations of the Hankel determinants of a Thue--Morse-like
+sequence},
+Int.\ J.\ Number Theory \textbf{11} (2015), no.~6, 1887--1904.
+
+\bibitem{Han2016Adv}
+G.-N.~Han,
+\emph{Hankel continued fraction and its applications},
+Adv.\ Math.\ \textbf{303} (2016), 295--321.
+
+\bibitem{Han2016Quaes}
+G.-N.~Han,
+\emph{Jacobi continued fraction and Hankel determinants of the Thue--Morse
+sequence},
+Quaest.\ Math.\ \textbf{39} (2016), no.~7, 895--909.
+
+\bibitem{github}
+G.-N.~Han,
+\emph{Programs for the present paper},
+\url{https://github.com/GuoniuHan/m8algo}, 2026.
+
+\bibitem{Heilermann1846}
+J.~B.~H.~Heilermann,
+\emph{{\"U}ber die Verwandlung der Reihen in Kettenbr{\"u}che},
+J. Reine Angew.\ Math.\ \textbf{33} (1846), 174--188.
+
+\bibitem{Perron1954I}
+O.~Perron,
+\emph{Die Lehre von den Kettenbr{\"u}chen},
+Band I: Elementare Kettenbr{\"u}che,
+3rd~ed., B.~G. Teubner, Stuttgart, 1954.
+
+\bibitem{Perron1957II}
+O.~Perron,
+\emph{Die Lehre von den Kettenbr{\"u}chen},
+Band II: Analytisch-funktionentheoretische Kettenbr{\"u}che,
+3rd~ed., B.~G. Teubner, Stuttgart, 1957.
+
+\bibitem{Poorten1992S}
+A.~J.~van der Poorten and J.~Shallit,
+\emph{Folded continued fractions},
+J. Number Theory \textbf{40} (1992), no.~2, 237--250.
+
+\bibitem{Shallit1979}
+J.~Shallit,
+\emph{Simple continued fractions for some irrational numbers},
+J. Number Theory \textbf{11} (1979), no.~2, 209--217.
+
+\bibitem{Shallit1982}
+J.~Shallit,
+\emph{Simple continued fractions for some irrational numbers. II},
+J. Number Theory \textbf{14} (1982), no.~2, 228--231.
+
+\bibitem{Stieltjes1894Re}
+T.-J.~Stieltjes,
+\emph{Recherches sur les fractions continues},
+Ann.\ Fac.\ Sci.\ Toulouse \textbf{8} (1894), J1--J122;
+reprinted in Ann.\ Fac.\ Sci.\ Toulouse Math.\ (6) \textbf{4} (1995),
+no.~4, A5--A47.
+
+\bibitem{Wall1948}
+H.~S.~Wall,
+\emph{Analytic Theory of Continued Fractions},
+D.~Van Nostrand Company, New York, 1948.
+
+\end{thebibliography}
+
+\end{document}

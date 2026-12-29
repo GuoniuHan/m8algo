@@ -1,0 +1,24 @@
+d= 2 ;  P(x)= c1*x + 1
+v2k2 = barvk1/v2k1
+u2k4 = c1
+u2k3 = -u2k4
+v2k3 = u2k3*u2k4 - baruk2 - v2k2
+
+d= 3 ;  P(x)= c2*x^2 + c1*x + 1
+v3k3 = barvk1/(v3k1*v3k2)
+u3k4 = -c1
+v3k4 = c1*u3k4 + c2 - v3k3
+u3k6 = (c2*u3k4 - u3k2*v3k3 - baruk2)/v3k4
+u3k5 = c1 - u3k6
+v3k5 = u3k5*u3k6 - c2
+
+d= 4 ;  P(x)= c3*x^3 + c2*x^2 + c1*x + 1
+v4k4 = barvk1/(v4k1*v4k2*v4k3)
+u4k5 = -c1
+v4k5 = c1*u4k5 + c2 - v4k4
+u4k6 = c1 - c2*u4k5/v4k5 + u4k2*v4k4/v4k5 + u4k3*v4k4/v4k5 - c3/v4k5
+v4k6 = u4k6*(c2*u4k5/v4k5 - u4k2*v4k4/v4k5 - u4k3*v4k4/v4k5 + c3/v4k5) - u4k2*u4k3*v4k4/v4k5 - c2 + c3*u4k5/v4k5 + v4k2*v4k4/v4k5 - baruk2/v4k5
+u4k8 = -(u4k2*u4k3*u4k6*v4k4 - c3*u4k5*u4k6 - u4k6*v4k2*v4k4 + baruk2*u4k6 + c3*v4k5)/(v4k5*v4k6)
+u4k7 = -u4k8 + c2*u4k5/v4k5 - u4k2*v4k4/v4k5 - u4k3*v4k4/v4k5 + c3/v4k5
+v4k7 = u4k7*u4k8 + u4k2*u4k3*v4k4/v4k5 - c3*u4k5/v4k5 - v4k2*v4k4/v4k5 + baruk2/v4k5
+
